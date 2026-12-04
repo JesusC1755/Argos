@@ -1,0 +1,38 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+pubspec.lock
+**/doc/api/
+app.*.symbols
+app.*.map.json
+
+# Android
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/.gradle/
+/android/local.properties
+/android/app/.cxx/
+/android/key.properties
+**/GeneratedPluginRegistrant.java
+*.jks
+*.keystore
+
+# Entregables locales (dist/v<versión>/)
+/dist/
+
+# IDE y sistema
+*.iml
+.idea/
+.DS_Store
+*.log
+*.swp
+
+# Archivos de Claude y planes (solo locales)
+.claude/
+CLAUDE.md
+PLAN.md
