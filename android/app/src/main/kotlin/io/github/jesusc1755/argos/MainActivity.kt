@@ -1,0 +1,258 @@
+package io.github.jesusc1755.argos
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.util.Log
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val TAG = "Argos"
+
+class MainActivity : FlutterActivity() {
+    // Análisis y tareas cortas del motor; las descargas corren en DownloadService.
+    private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var progressJob: Job? = null
+
+    private val FOLDER_CHANNEL = "io.github.jesusc1755.argos/folder_picker"
+    private val ENGINE_CHANNEL = "io.github.jesusc1755.argos/engine"
+    private val PROGRESS_CHANNEL = "io.github.jesusc1755.argos/download_progress"
+
+    private val PERMISSIONS_CHANNEL = "io.github.jesusc1755.argos/permissions"
+
+    private val PICK_FOLDER_REQUEST_CODE = 8844
+    private var pendingFolderResult: MethodChannel.Result? = null
+    private val appPermissions = AppPermissions(this)
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+
+        engineScope.launch {
+            cleanStaleWorkDirs()
+            YouTubeAnalysis.cleanExpired(applicationContext)
+        }
+
+        // 1. Canal de carpetas de destino (SAF)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOLDER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pickFolder" -> pickFolder(call.argument<String>("initialUri"), result)
+                "getDefaultDestination" -> result.success(MediaExporter.defaultDisplayPath)
+                "checkTreeAccess" -> {
+                    val uri = call.argument<String>("uri")
+                    result.success(uri != null && MediaExporter.hasTreeAccess(applicationContext, uri))
+                }
+                "openFolder" -> result.success(openFolder(call.argument<String>("treeUri"), call.argument<String>("subdir")))
+                "releaseUnusedFolders" -> {
+                    val keep = call.argument<List<String>>("keep").orEmpty().map(Uri::parse).toSet()
+                    MediaExporter.releaseUnusedTreePermissions(applicationContext, keep)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // 2. Canal de permisos (almacenamiento, notificaciones y batería)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PERMISSIONS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "status" -> result.success(appPermissions.status())
+                "request" -> appPermissions.request(
+                    call.argument<String>("name") ?: "",
+                    call.argument<Boolean>("openSettings") ?: false,
+                    result,
+                )
+                else -> result.notImplemented()
+            }
+        }
+
+        // 3. Canal de streaming de progreso de descarga
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, PROGRESS_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                // Reenvía a Flutter el estado que publica DownloadService (cada evento lleva su "id").
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    progressJob?.cancel()
+                    progressJob = mainScope.launch {
+                        DownloadStateHolder.state.collect { snapshot ->
+                            if (snapshot != null && events != null) {
+                                events.success(snapshot.event)
+                                DownloadStateHolder.markDelivered(snapshot)
+                            }
+                        }
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    progressJob?.cancel()
+                    progressJob = null
+                }
+            }
+        )
+
+        // 4. Canal del motor: análisis y descarga de YouTube
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "analyzeUrl" -> {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrEmpty()) {
+                        result.error("INVALID_URL", "URL vacía", null)
+                        return@setMethodCallHandler
+                    }
+
+                    engineScope.launch {
+                        try {
+                            val started = System.currentTimeMillis()
+                            val json = YouTubeAnalysis.analyze(applicationContext, url)
+                            Log.i(TAG, "Análisis: ${System.currentTimeMillis() - started} ms")
+                            withContext(Dispatchers.Main) { result.success(json) }
+                        } catch (e: Throwable) {
+                            withContext(Dispatchers.Main) {
+                                result.error("ANALYZE_ERROR", DownloadEvents.cleanError(e.message), null)
+                            }
+                        }
+                    }
+                }
+                "download" -> startDownload(call.arguments as? Map<*, *> ?: emptyMap<String, Any>(), result)
+                "cancelDownload" -> {
+                    if (DownloadStateHolder.activeId != null) DownloadService.cancel(applicationContext)
+                    result.success(true)
+                }
+                "getActiveDownload" -> result.success(DownloadStateHolder.pendingSnapshot()?.event)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun startDownload(args: Map<*, *>, result: MethodChannel.Result) {
+        val id = args["id"] as? String
+        val url = args["url"] as? String ?: ""
+        if (id.isNullOrEmpty() || url.isEmpty()) {
+            result.error("INVALID_ARGS", "Faltan el id o la URL de la descarga", null)
+            return
+        }
+        val initial = mapOf("status" to "downloading", "progress" to 0.0, "step" to "Preparando descarga…")
+        if (!DownloadStateHolder.tryBegin(id, initial)) {
+            result.error("BUSY", "Ya hay una descarga en curso", null)
+            return
+        }
+        try {
+            DownloadService.start(
+                applicationContext,
+                DownloadService.Params(
+                    id = id,
+                    url = url,
+                    baseName = (args["baseName"] as? String)?.takeIf { it.isNotBlank() } ?: "video",
+                    height = (args["height"] as? Number)?.toInt() ?: 0,
+                    isAudioOnly = args["isAudioOnly"] as? Boolean ?: false,
+                    audioFormat = args["audioFormat"] as? String ?: "mp3",
+                    treeUri = args["treeUri"] as? String,
+                    subdir = args["subdir"] as? String,
+                ),
+            )
+            // La descarga corre en DownloadService; el resultado llega por el EventChannel.
+            result.success(true)
+        } catch (e: Exception) {
+            DownloadStateHolder.update(id, mapOf("status" to "error", "error" to "No se pudo iniciar la descarga: ${e.message}"))
+            result.error("START_ERROR", "No se pudo iniciar la descarga: ${e.message}", null)
+        }
+    }
+
+    /** Quita lo que dejó una descarga interrumpida y los análisis caducados. */
+    private fun cleanStaleWorkDirs() {
+        val active = DownloadStateHolder.activeId
+        DownloadService.workRoot(applicationContext).listFiles()?.forEach { dir ->
+            if (dir.name != active) dir.deleteRecursively()
+        }
+    }
+
+    override fun onDestroy() {
+        progressJob?.cancel()
+        mainScope.cancel()
+        engineScope.cancel()
+        super.onDestroy()
+    }
+
+    /** Abre la carpeta en el primer explorador de archivos que acepte alguno de los intents. */
+    private fun openFolder(treeUri: String?, subdir: String?): Boolean {
+        val intents = try {
+            MediaExporter.openFolderIntents(treeUri, subdir)
+        } catch (e: Exception) {
+            Log.w(TAG, "URI de carpeta inválido: ${e.message}")
+            return false
+        }
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return true
+            } catch (_: ActivityNotFoundException) {
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Sin permiso para abrir ${intent.data}: ${e.message}")
+            }
+        }
+        return false
+    }
+
+    /** Selector de carpetas del sistema (SAF); [initialUri] abre el selector en la carpeta actual. */
+    private fun pickFolder(initialUri: String?, result: MethodChannel.Result) {
+        if (pendingFolderResult != null) {
+            result.error("ALREADY_ACTIVE", "Un selector ya está activo", null)
+            return
+        }
+        pendingFolderResult = result
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                if (initialUri != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    val tree = Uri.parse(initialUri)
+                    val document = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, document)
+                }
+            }
+            startActivityForResult(intent, PICK_FOLDER_REQUEST_CODE)
+        } catch (e: Exception) {
+            pendingFolderResult?.error("INTENT_ERROR", e.message, null)
+            pendingFolderResult = null
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        appPermissions.onRequestPermissionsResult(requestCode, grantResults)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_FOLDER_REQUEST_CODE) return
+
+        val uri: Uri? = if (resultCode == Activity.RESULT_OK) data?.data else null
+        if (uri == null) {
+            pendingFolderResult?.success(null)
+        } else {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+                pendingFolderResult?.success(
+                    mapOf("uri" to uri.toString(), "path" to MediaExporter.displayPathForTree(uri))
+                )
+            } catch (e: SecurityException) {
+                pendingFolderResult?.error("PERMISSION_ERROR", "No se pudo obtener acceso a la carpeta: ${e.message}", null)
+            }
+        }
+        pendingFolderResult = null
+    }
+}
