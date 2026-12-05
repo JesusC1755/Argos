@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_services.dart';
 import '../controllers/search_results_controller.dart';
+import '../navigation.dart';
 import '../widgets/paged_video_list.dart';
 import '../widgets/search_field.dart';
 
@@ -28,17 +29,18 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     super.dispose();
   }
 
-  void _search(String query) {
-    final text = query.trim();
-    if (text.isEmpty) return;
-    widget.services.searchHistory.add(text);
-    _results.search(text);
+  /// Tocar el campo abre la búsqueda con sus sugerencias; lo que se elija se busca aquí mismo.
+  Future<void> _edit() async {
+    final picked = await pickSearchQuery(context, widget.services, _results.query);
+    if (picked == null) return;
+    _query.text = picked;
+    await _results.search(picked);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: SearchField(controller: _query, onSubmitted: _search)),
+      appBar: AppBar(title: SearchField(controller: _query, onTap: _edit)),
       body: ListenableBuilder(
         listenable: _results,
         builder: (context, _) => PagedVideoList(

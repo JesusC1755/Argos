@@ -12,6 +12,12 @@ import 'screens/watch_screen.dart';
 void openSearch(BuildContext context, AppServices services) =>
     _push(context, SearchScreen(services: services));
 
+/// Abre la búsqueda con [query] ya escrito y devuelve lo que se elija; null si se vuelve atrás.
+Future<String?> pickSearchQuery(BuildContext context, AppServices services, String query) =>
+    Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => SearchScreen(services: services, initialQuery: query, returnsQuery: true)),
+    );
+
 void openSearchResults(BuildContext context, AppServices services, String query) =>
     _push(context, SearchResultsScreen(services: services, query: query));
 
