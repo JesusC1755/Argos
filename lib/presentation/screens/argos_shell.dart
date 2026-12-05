@@ -6,6 +6,7 @@ import '../tabs/history_tab.dart';
 import '../tabs/settings_tab.dart';
 import '../tabs/subscriptions_tab.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/update_banner.dart';
 
 /// Estructura principal: barra inferior con Inicio, Suscripciones, Historial y Ajustes. Las
 /// pantallas de búsqueda, canal y video se abren encima.
@@ -37,6 +38,7 @@ class _ArgosShellState extends State<ArgosShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          UpdateBanner(updates: services.updates),
           MiniPlayer(services: services),
           NavigationBar(
             selectedIndex: _index,

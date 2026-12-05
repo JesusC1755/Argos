@@ -4,6 +4,7 @@ import '../../domain/models/download_destination.dart';
 import '../../domain/models/stream_option.dart';
 import '../../infrastructure/device_permissions.dart';
 import '../app_services.dart';
+import '../widgets/updates_section.dart';
 
 /// Ajustes: carpetas de descarga, permisos y borrado de historiales.
 class SettingsTab extends StatefulWidget {
@@ -75,7 +76,7 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip]),
+        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip, _services.updates]),
         builder: (context, _) => ListView(
           children: [
             const _SectionTitle('Carpetas de descarga'),
@@ -102,6 +103,8 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
                 ),
               ),
             ),
+            const _SectionTitle('Actualizaciones'),
+            UpdatesSection(updates: _services.updates),
             const _SectionTitle('Historial'),
             SwitchListTile(
               title: const Text('Pausar el historial de videos'),

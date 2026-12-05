@@ -1,5 +1,6 @@
 import '../domain/ports/channel_engine_port.dart';
 import '../domain/ports/search_engine_port.dart';
+import '../infrastructure/native_app_updater.dart';
 import '../infrastructure/native_channel_engine.dart';
 import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
@@ -16,6 +17,7 @@ import 'controllers/pip_controller.dart';
 import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/subscriptions_controller.dart';
+import 'controllers/update_controller.dart';
 import 'controllers/watch_history_controller.dart';
 
 /// Motores y controladores que viven mientras la app está abierta; las pantallas los reciben
@@ -27,6 +29,7 @@ class AppServices {
   final DownloadController downloads;
   final NowPlayingController nowPlaying;
   final PipController pip;
+  final UpdateController updates;
   final DownloadFoldersController folders;
   final SearchHistoryController searchHistory;
   final WatchHistoryController watchHistory;
@@ -40,6 +43,7 @@ class AppServices {
     required this.downloads,
     required this.nowPlaying,
     required this.pip,
+    required this.updates,
     required this.folders,
     required this.searchHistory,
     required this.watchHistory,
@@ -63,6 +67,7 @@ class AppServices {
       downloads: downloads,
       nowPlaying: NowPlayingController(player: player, downloads: downloads, history: watchHistory),
       pip: PipController(engine: NativePipEngine()),
+      updates: UpdateController(updater: NativeAppUpdater()),
       folders: folders,
       searchHistory: SearchHistoryController(),
       watchHistory: watchHistory,
@@ -72,7 +77,13 @@ class AppServices {
   }
 
   /// Lee del teléfono carpetas, historiales y suscripciones. Al cargar las suscripciones, el
-  /// feed pide solo los videos de sus canales.
-  Future<void> load() =>
-      Future.wait([folders.load(), searchHistory.load(), watchHistory.load(), subscriptions.load(), pip.load()]);
+  /// feed pide solo los videos de sus canales. También busca en segundo plano una versión nueva.
+  Future<void> load() => Future.wait([
+        folders.load(),
+        searchHistory.load(),
+        watchHistory.load(),
+        subscriptions.load(),
+        pip.load(),
+        updates.checkOnStartup(),
+      ]);
 }
