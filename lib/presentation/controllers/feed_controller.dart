@@ -1,0 +1,112 @@
+import 'dart:collection';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../../core/logging/app_logger.dart';
+import '../../core/utils/relative_time.dart';
+import '../../domain/models/channel_info.dart';
+import '../../domain/models/video_summary.dart';
+import '../../domain/ports/channel_engine_port.dart';
+import 'subscriptions_controller.dart';
+
+/// Novedades de los canales suscritos: los videos recientes de cada uno, del más nuevo al más
+/// viejo. Al suscribirse a un canal solo se consulta ese; al anular una suscripción sus videos
+/// desaparecen sin pedir nada.
+class FeedController extends ChangeNotifier {
+  static const int _parallelRequests = 4;
+  static const int _perChannel = 15;
+
+  final IChannelEngine _engine;
+  final SubscriptionsController _subscriptions;
+
+  FeedController({required IChannelEngine engine, required SubscriptionsController subscriptions})
+      : _engine = engine,
+        _subscriptions = subscriptions {
+    _subscriptions.addListener(_onSubscriptionsChanged);
+  }
+
+  final Map<String, List<VideoSummary>> _byChannel = {};
+  List<VideoSummary> _items = const [];
+  int _loading = 0;
+  final Set<String> _failed = {};
+
+  /// Para descartar las respuestas de una actualización que ya se reemplazó por otra.
+  int _generation = 0;
+
+  List<VideoSummary> get items => _items;
+  bool get isLoading => _loading > 0;
+
+  /// Canales suscritos que no respondieron en su última carga.
+  int get failedChannels => _subscriptions.channels.where((c) => _failed.contains(c.id)).length;
+
+  /// Vuelve a pedir los videos de todos los canales suscritos.
+  Future<void> refresh() {
+    _generation++;
+    _byChannel.clear();
+    _failed.clear();
+    return _fetch(_subscriptions.channels);
+  }
+
+  void _onSubscriptionsChanged() {
+    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id)).toList();
+    _publish();
+    if (missing.isNotEmpty) _fetch(missing);
+  }
+
+  Future<void> _fetch(List<ChannelInfo> channels) async {
+    final generation = _generation;
+    final queue = Queue.of(channels);
+    _loading++;
+    notifyListeners();
+
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final channel = queue.removeFirst();
+        try {
+          final page = (await _engine.videos(channel.id)).page;
+          if (generation != _generation) return;
+          _byChannel[channel.id] = page.items.take(_perChannel).toList();
+          _failed.remove(channel.id);
+        } catch (e, st) {
+          if (generation != _generation) return;
+          talker.error('No se pudieron cargar los videos de ${channel.name}', e, st);
+          _failed.add(channel.id);
+        }
+      }
+    }
+
+    await Future.wait(List.generate(min(_parallelRequests, channels.length), (_) => worker()));
+    _loading--;
+    _publish();
+  }
+
+  /// Une los videos de los canales suscritos, del más nuevo al más viejo; los de fecha ilegible van al final.
+  void _publish() {
+    final ids = _subscriptions.channels.map((c) => c.id).toSet();
+    final videos = [
+      for (final entry in _byChannel.entries)
+        if (ids.contains(entry.key)) ...entry.value,
+    ];
+    final indexed = videos.indexed.toList()
+      ..sort((a, b) {
+        final ageA = RelativeTime.age(a.$2.publishedText);
+        final ageB = RelativeTime.age(b.$2.publishedText);
+        final byAge = switch ((ageA, ageB)) {
+          (null, null) => 0,
+          (null, _) => 1,
+          (_, null) => -1,
+          (final x?, final y?) => x.compareTo(y),
+        };
+        return byAge != 0 ? byAge : a.$1.compareTo(b.$1);
+      });
+    _items = [for (final (_, video) in indexed) video];
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _subscriptions.removeListener(_onSubscriptionsChanged);
+    super.dispose();
+  }
+}
