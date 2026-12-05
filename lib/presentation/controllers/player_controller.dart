@@ -45,6 +45,9 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> seekTo(Duration position) => _engine.seekTo(position);
 
+  /// Mantiene la pantalla encendida mientras el video se ve en grande.
+  Future<void> setKeepScreenOn(bool keep) => _engine.setKeepScreenOn(keep);
+
   Future<void> _load(StreamOption quality, Duration start) async {
     _quality = quality;
     notifyListeners();

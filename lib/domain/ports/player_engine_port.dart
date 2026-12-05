@@ -23,4 +23,7 @@ abstract class IPlayerEngine {
 
   /// Detiene la reproducción y descarta el video cargado.
   Future<void> stop();
+
+  /// Evita (o permite de nuevo) que la pantalla se apague sola.
+  Future<void> setKeepScreenOn(bool keep);
 }

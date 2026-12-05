@@ -44,6 +44,9 @@ class NativePlayerEngine implements IPlayerEngine {
   @override
   Future<void> stop() => _channel.invokeMethod('stop');
 
+  @override
+  Future<void> setKeepScreenOn(bool keep) => _channel.invokeMethod('keepScreenOn', {'keep': keep});
+
   static PlayerState _toState(Map event) => PlayerState(
         isPlaying: event['playing'] == true,
         isBuffering: event['buffering'] == true,

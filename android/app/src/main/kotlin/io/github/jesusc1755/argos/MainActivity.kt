@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.util.Log
 import android.util.Rational
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -217,6 +218,12 @@ class MainActivity : FlutterActivity() {
                 "play" -> playback.play().also { result.success(null) }
                 "pause" -> playback.pause().also { result.success(null) }
                 "stop" -> playback.stop().also { result.success(null) }
+                "keepScreenOn" -> {
+                    val keep = call.argument<Boolean>("keep") == true
+                    if (keep) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    result.success(null)
+                }
                 "seekTo" -> {
                     playback.seekTo(call.argument<Number>("positionMs")?.toLong() ?: 0L)
                     result.success(null)

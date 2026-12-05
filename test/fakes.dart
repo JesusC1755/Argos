@@ -93,6 +93,7 @@ class FakePlayerEngine implements IPlayerEngine {
   final loads = <({String url, int? height, Duration start})>[];
   final metadata = <({String? title, String? artist, String? thumbnailUrl})>[];
   var stops = 0;
+  final keepScreenOnCalls = <bool>[];
 
   @override
   Stream<PlayerState> get states => controller.stream;
@@ -121,6 +122,9 @@ class FakePlayerEngine implements IPlayerEngine {
 
   @override
   Future<void> stop() async => stops++;
+
+  @override
+  Future<void> setKeepScreenOn(bool keep) async => keepScreenOnCalls.add(keep);
 }
 
 /// Análisis en memoria; con [gates] un análisis espera a que el test lo complete.
