@@ -3,7 +3,8 @@ package io.github.jesusc1755.argos
 import org.json.JSONObject
 
 /**
- * Consultas de YouTube sin cuenta que usan el cliente WEB: búsqueda y videos de un canal.
+ * Consultas de YouTube sin cuenta que usan el cliente WEB: búsqueda, videos de un canal y datos
+ * de la pantalla de un video.
  * Devuelven el JSON crudo; los parsers de Dart lo interpretan. El cliente IOS (el del extractor)
  * no devuelve resultados de búsqueda ni de canales.
  *
@@ -24,6 +25,9 @@ object YouTubeWeb {
 
     /** Siguiente página de una búsqueda, con el token que devolvió la anterior. */
     fun searchMore(token: String): String = post("search", JSONObject().put("continuation", token))
+
+    /** Datos de la pantalla del video [videoId]: su canal, entre otros. */
+    fun watchNext(videoId: String): String = post("next", JSONObject().put("videoId", videoId))
 
     /** Cabecera y primera página de videos del canal [channelId]. */
     fun channelVideos(channelId: String): String =

@@ -160,6 +160,7 @@ class MainActivity : FlutterActivity() {
                 "search" -> runWebRequest(call.argument<String>("query"), result) { YouTubeWeb.search(it) }
                 "searchMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.searchMore(it) }
                 "suggestions" -> runWebRequest(call.argument<String>("query"), result) { YouTubeSuggestions.fetch(it) }
+                "watchNext" -> runWebRequest(call.argument<String>("videoId"), result) { YouTubeWeb.watchNext(it) }
                 "channelVideos" -> runWebRequest(call.argument<String>("channelId"), result) { YouTubeWeb.channelVideos(it) }
                 "channelMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.channelMore(it) }
                 "download" -> startDownload(call.arguments as? Map<*, *> ?: emptyMap<String, Any>(), result)
