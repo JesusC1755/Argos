@@ -3,6 +3,9 @@ class VideoSummary {
   final String id;
   final String title;
   final String channel;
+
+  /// Identificador del canal (`UC…`); null si YouTube no lo trajo.
+  final String? channelId;
   final Duration duration;
 
   /// Texto de YouTube ya localizado, p. ej. `3,4 M de vistas` y `hace 3 días`.
@@ -14,6 +17,7 @@ class VideoSummary {
     required this.id,
     required this.title,
     required this.channel,
+    this.channelId,
     required this.duration,
     this.viewsText,
     this.publishedText,

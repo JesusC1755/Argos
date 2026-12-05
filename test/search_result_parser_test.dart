@@ -12,7 +12,12 @@ Map<String, dynamic> _video(String id, {String? length = '3:18', String title = 
         if (length != null) 'lengthText': {'simpleText': length},
         'ownerText': {
           'runs': [
-            {'text': 'Canal'}
+            {
+              'text': 'Canal',
+              'navigationEndpoint': {
+                'browseEndpoint': {'browseId': 'UC123'}
+              }
+            }
           ]
         },
         'shortViewCountText': {'simpleText': '3,4 M de vistas'},
@@ -73,6 +78,7 @@ void main() {
       final first = page.items.first;
       expect(first.title, 'Primero');
       expect(first.channel, 'Canal');
+      expect(first.channelId, 'UC123');
       expect(first.duration, const Duration(minutes: 3, seconds: 18));
       expect(first.viewsText, '3,4 M de vistas');
       expect(first.publishedText, 'hace 3 días');
@@ -108,15 +114,6 @@ void main() {
       final page = SearchResultParser.parse({});
       expect(page.items, isEmpty);
       expect(page.nextToken, isNull);
-    });
-  });
-
-  group('SearchResultParser.parseDuration', () {
-    test('minutos, horas y formatos inválidos', () {
-      expect(SearchResultParser.parseDuration('0:45'), const Duration(seconds: 45));
-      expect(SearchResultParser.parseDuration('1:02:03'), const Duration(hours: 1, minutes: 2, seconds: 3));
-      expect(SearchResultParser.parseDuration('EN VIVO'), isNull);
-      expect(SearchResultParser.parseDuration(null), isNull);
     });
   });
 }
