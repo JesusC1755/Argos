@@ -14,7 +14,14 @@ class FeedTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Argos'),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/images/argos_logo.png', width: 32, height: 32, filterQuality: FilterQuality.medium),
+            const SizedBox(width: 10),
+            const Text('Argos'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Buscar',
