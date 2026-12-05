@@ -7,6 +7,7 @@ import '../tabs/feed_tab.dart';
 import '../tabs/history_tab.dart';
 import '../tabs/settings_tab.dart';
 import '../tabs/subscriptions_tab.dart';
+import '../widgets/compact_nav_bar.dart';
 import '../widgets/hide_on_scroll.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/update_banner.dart';
@@ -103,21 +104,15 @@ class _ArgosShellState extends State<ArgosShell> {
                   UpdateBanner(updates: services.updates),
                   HidingBar(
                     visible: _barVisible,
-                    // El hueco de los botones del sistema lo pinta la franja de abajo, no la barra.
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeBottom: true,
-                      child: NavigationBar(
-                        backgroundColor: AppTheme.surface,
-                        selectedIndex: _index,
-                        onDestinationSelected: _onTabSelected,
-                        destinations: const [
-                          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
-                          NavigationDestination(icon: Icon(Icons.subscriptions_outlined), selectedIcon: Icon(Icons.subscriptions_rounded), label: 'Suscripciones'),
-                          NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historial'),
-                          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Ajustes'),
-                        ],
-                      ),
+                    child: CompactNavBar(
+                      selectedIndex: _index,
+                      onSelected: _onTabSelected,
+                      items: const [
+                        CompactNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Inicio'),
+                        CompactNavItem(icon: Icons.subscriptions_outlined, selectedIcon: Icons.subscriptions_rounded, label: 'Suscripciones'),
+                        CompactNavItem(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: 'Historial'),
+                        CompactNavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded, label: 'Ajustes'),
+                      ],
                     ),
                   ),
                   // Fondo oscuro fijo bajo los botones del sistema, también con la barra recogida:
