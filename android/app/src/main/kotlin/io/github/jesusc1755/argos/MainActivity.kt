@@ -16,6 +16,8 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import io.github.jesusc1755.argos.playback.PlaybackEngine
 import io.github.jesusc1755.argos.playback.PlayerViewFactory
+import io.github.jesusc1755.argos.update.GitHubReleases
+import io.github.jesusc1755.argos.update.UpdateInstaller
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -37,6 +39,9 @@ class MainActivity : FlutterActivity() {
     private var pipAutoEnter = false
     private var pipEvents: EventChannel.EventSink? = null
 
+    private val updater by lazy { UpdateInstaller(this) }
+    private var updateProgress: EventChannel.EventSink? = null
+
     /** En ventana flotante y sin haberla expandido: si la actividad se detiene es que se cerró con la X. */
     private var pipDismissable = false
     private val playback by lazy { PlaybackEngine.get(this) }
@@ -47,6 +52,9 @@ class MainActivity : FlutterActivity() {
 
     private val PLAYER_CHANNEL = "io.github.jesusc1755.argos/player"
     private val PLAYER_STATE_CHANNEL = "io.github.jesusc1755.argos/player_state"
+
+    private val UPDATER_CHANNEL = "io.github.jesusc1755.argos/updater"
+    private val UPDATE_PROGRESS_CHANNEL = "io.github.jesusc1755.argos/update_progress"
 
     private val PIP_CHANNEL = "io.github.jesusc1755.argos/pip"
     private val PIP_STATE_CHANNEL = "io.github.jesusc1755.argos/pip_state"
@@ -123,6 +131,7 @@ class MainActivity : FlutterActivity() {
         // 4. Reproductor
         configurePlayer(flutterEngine)
         configurePictureInPicture(flutterEngine)
+        configureUpdater(flutterEngine)
 
         // 5. Canal del motor: análisis y descarga de YouTube
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL).setMethodCallHandler { call, result ->
@@ -168,12 +177,17 @@ class MainActivity : FlutterActivity() {
             result.error("INVALID_ARGS", "Falta el argumento de la consulta", null)
             return
         }
+        runOnEngine(result, "SEARCH_ERROR") { request(argument) }
+    }
+
+    /** Ejecuta [work] fuera del hilo principal y responde a Flutter con su resultado o con el error. */
+    private fun runOnEngine(result: MethodChannel.Result, errorCode: String, work: () -> Any?) {
         engineScope.launch {
             try {
-                val json = request(argument)
-                withContext(Dispatchers.Main) { result.success(json) }
+                val value = work()
+                withContext(Dispatchers.Main) { result.success(value) }
             } catch (e: Throwable) {
-                withContext(Dispatchers.Main) { result.error("SEARCH_ERROR", DownloadEvents.cleanError(e.message), null) }
+                withContext(Dispatchers.Main) { result.error(errorCode, DownloadEvents.cleanError(e.message), null) }
             }
         }
     }
@@ -301,6 +315,45 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         // Algunos sistemas reanudan la actividad dentro de la propia ventana flotante.
         if (!isInPictureInPictureMode) pipDismissable = false
+    }
+
+    /** Actualizaciones de la app: consulta de GitHub, descarga del APK e instalación. */
+    private fun configureUpdater(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "installedVersion" -> result.success(updater.installedVersion())
+                "latestRelease" -> runOnEngine(result, "UPDATE_ERROR") { GitHubReleases.latest() }
+                "fetchText" -> runOnEngine(result, "UPDATE_ERROR") { GitHubReleases.fetchText(call.argument<String>("url").orEmpty()) }
+                "download" -> {
+                    val url = call.argument<String>("url").orEmpty()
+                    val sha256 = call.argument<String>("sha256")
+                    runOnEngine(result, "UPDATE_ERROR") {
+                        updater.download(url, sha256) { percent -> mainScope.launch { updateProgress?.success(percent) } }
+                        null
+                    }
+                }
+                "install" -> {
+                    try {
+                        result.success(updater.install())
+                    } catch (e: Exception) {
+                        result.error("UPDATE_ERROR", DownloadEvents.cleanError(e.message), null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_PROGRESS_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    updateProgress = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    updateProgress = null
+                }
+            }
+        )
     }
 
     private fun startDownload(args: Map<*, *>, result: MethodChannel.Result) {
