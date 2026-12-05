@@ -29,7 +29,7 @@ class MainActivity : FlutterActivity() {
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
     private var playerStateJob: Job? = null
-    private val playback by lazy { PlaybackEngine(this) }
+    private val playback by lazy { PlaybackEngine.get(this) }
 
     private val FOLDER_CHANNEL = "io.github.jesusc1755.argos/folder_picker"
     private val ENGINE_CHANNEL = "io.github.jesusc1755.argos/engine"
@@ -176,7 +176,12 @@ class MainActivity : FlutterActivity() {
                     if (url.isNullOrEmpty()) {
                         result.error("INVALID_URL", "URL vacía", null)
                     } else {
-                        playback.load(url, call.argument<Int>("height") ?: 0, call.argument<Number>("startMs")?.toLong() ?: 0L)
+                        val metadata = PlaybackEngine.Metadata(
+                            title = call.argument<String>("title"),
+                            artist = call.argument<String>("artist"),
+                            artworkUrl = call.argument<String>("thumbnailUrl"),
+                        )
+                        playback.load(url, call.argument<Int>("height") ?: 0, call.argument<Number>("startMs")?.toLong() ?: 0L, metadata)
                         result.success(null)
                     }
                 }
@@ -263,10 +268,22 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** Con la app a la vista se decodifica el video; en segundo plano solo suena el audio. */
+    override fun onStart() {
+        super.onStart()
+        PlaybackEngine.existing()?.setAppVisible(true)
+    }
+
+    override fun onStop() {
+        PlaybackEngine.existing()?.setAppVisible(false)
+        super.onStop()
+    }
+
+    /** La interfaz de Flutter muere con la actividad, así que la reproducción también termina. */
     override fun onDestroy() {
         progressJob?.cancel()
         playerStateJob?.cancel()
-        playback.release()
+        PlaybackEngine.existing()?.stop()
         mainScope.cancel()
         engineScope.cancel()
         super.onDestroy()

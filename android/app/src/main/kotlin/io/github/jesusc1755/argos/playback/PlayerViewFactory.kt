@@ -12,7 +12,8 @@ class PlayerViewFactory(private val engine: () -> PlaybackEngine) : PlatformView
 
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
         val engine = engine()
-        val texture = TextureView(context)
+        // La pantalla no se apaga sola mientras se ve el video.
+        val texture = TextureView(context).apply { keepScreenOn = true }
         engine.attach(texture)
         return object : PlatformView {
             override fun getView(): View = texture

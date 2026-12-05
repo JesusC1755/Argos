@@ -1,10 +1,14 @@
 package io.github.jesusc1755.argos.playback
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -25,7 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,11 +39,12 @@ private const val TAG = "Argos"
 
 /**
  * Reproduce un video de YouTube sin anuncios: video H.264 y audio AAC por separado, que ExoPlayer
- * une al reproducir. Es independiente de la vista (ver [attach]) para poder moverlo a un servicio
- * en segundo plano más adelante. Usar siempre desde el hilo principal.
+ * une al reproducir. Es único en todo el proceso ([get]): la actividad lo controla y
+ * [PlaybackService] lo expone como sesión multimedia, de modo que el audio sigue con la app en
+ * segundo plano o la pantalla apagada. Usar siempre desde el hilo principal.
  */
 @OptIn(UnstableApi::class)
-class PlaybackEngine(context: Context) {
+class PlaybackEngine private constructor(context: Context) {
 
     data class State(
         val isPlaying: Boolean = false,
@@ -53,24 +57,41 @@ class PlaybackEngine(context: Context) {
         val error: String? = null,
     )
 
-    private class Request(val url: String, val height: Int)
+    /** Lo que muestra la notificación de la sesión multimedia. */
+    class Metadata(val title: String?, val artist: String?, val artworkUrl: String?)
+
+    private class Request(val url: String, val height: Int, val metadata: Metadata?)
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     // Reanuda con 1 s cargado (2,5 s tras un corte real) en lugar de los 2,5 s / 5 s por defecto:
     // arrastrar la barra espera menos. El búfer máximo no cambia.
-    private val player = ExoPlayer.Builder(appContext)
+    // Foco de audio (una llamada pausa), pausa al desconectar los auriculares y CPU y wifi activos
+    // mientras suena con la pantalla apagada.
+    val player: ExoPlayer = ExoPlayer.Builder(appContext)
         .setLoadControl(
             DefaultLoadControl.Builder()
                 .setBufferDurationsMs(MIN_BUFFER_MS, MAX_BUFFER_MS, PLAYBACK_BUFFER_MS, REBUFFER_PLAYBACK_MS)
                 .build()
         )
+        .setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
+            true,
+        )
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
         .build()
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
 
     private var request: Request? = null
     private var loadJob: Job? = null
+
+    // El video solo se decodifica si hay dónde dibujarlo; en segundo plano queda solo el audio.
+    private var surfaceAttached = false
+    private var appVisible = true
+
+    val isPlaying: Boolean get() = player.isPlaying
 
     /** Tras un error se reanaliza y se reintenta una vez (las URLs caducan a las ~6 h). */
     private var retried = false
@@ -108,33 +129,51 @@ class PlaybackEngine(context: Context) {
     }
 
     /** Enlaza el video con una superficie de dibujo (la vista de Flutter). */
-    fun attach(view: android.view.TextureView) = player.setVideoTextureView(view)
+    fun attach(view: android.view.TextureView) {
+        player.setVideoTextureView(view)
+        surfaceAttached = true
+        updateVideoEnabled()
+    }
 
-    fun detach(view: android.view.TextureView) = player.clearVideoTextureView(view)
+    fun detach(view: android.view.TextureView) {
+        player.clearVideoTextureView(view)
+        surfaceAttached = false
+        updateVideoEnabled()
+    }
+
+    /** Falso cuando la app no se ve (segundo plano): se deja de decodificar el video. */
+    fun setAppVisible(visible: Boolean) {
+        appVisible = visible
+        updateVideoEnabled()
+    }
 
     /** Reproduce [url] con la calidad [height] (0 = la mayor) desde [startMs]. */
-    fun load(url: String, height: Int, startMs: Long = 0) {
+    fun load(url: String, height: Int, startMs: Long = 0, metadata: Metadata? = null) {
         retried = false
-        start(Request(url, height), startMs)
+        appContext.startService(Intent(appContext, PlaybackService::class.java))
+        start(Request(url, height, metadata), startMs)
     }
 
     fun play() = player.play()
 
     fun pause() = player.pause()
 
-    /** Detiene la reproducción y descarta el video cargado (al salir de su pantalla). */
+    /** Detiene la reproducción, descarta el video cargado y cierra la notificación. */
     fun stop() {
         loadJob?.cancel()
         request = null
         player.stop()
         player.clearMediaItems()
+        appContext.stopService(Intent(appContext, PlaybackService::class.java))
     }
 
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
-    fun release() {
-        scope.cancel()
-        player.release()
+    private fun updateVideoEnabled() {
+        val enabled = surfaceAttached && appVisible
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
+            .build()
     }
 
     private fun start(next: Request, startMs: Long) {
@@ -147,7 +186,7 @@ class PlaybackEngine(context: Context) {
                     YouTubeAnalysis.cached(appContext, next.url) ?: YouTubeAnalysis.analyze(appContext, next.url)
                 }
                 val tracks = StreamSelector.select(StreamSelector.formatsOf(analysis), next.height, withVideo = true)
-                player.setMediaSource(MergingMediaSource(sourceOf(tracks.video!!), sourceOf(tracks.audio)), startMs)
+                player.setMediaSource(MergingMediaSource(sourceOf(tracks.video!!, next.metadata), sourceOf(tracks.audio)), startMs)
                 player.prepare()
                 player.playWhenReady = true
             } catch (e: CancellationException) {
@@ -160,13 +199,24 @@ class PlaybackEngine(context: Context) {
         }
     }
 
-    private fun sourceOf(track: StreamSelector.Track): MediaSource {
+    /** [metadata] va en el `MediaItem` del primer origen, que es el que representa al conjunto. */
+    private fun sourceOf(track: StreamSelector.Track, metadata: Metadata? = null): MediaSource {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(YouTubeExtractor.USER_AGENT)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
         val factory = DataSource.Factory { ChunkedHttpDataSource(http.createDataSource(), track.size) }
-        return ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(track.url))
+        val item = MediaItem.Builder().setUri(track.url)
+        if (metadata != null) {
+            item.setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(metadata.title)
+                    .setArtist(metadata.artist)
+                    .setArtworkUri(metadata.artworkUrl?.let(Uri::parse))
+                    .build()
+            )
+        }
+        return ProgressiveMediaSource.Factory(factory).createMediaSource(item.build())
     }
 
     private fun publish() {
@@ -182,11 +232,20 @@ class PlaybackEngine(context: Context) {
         )
     }
 
-    private companion object {
-        const val POSITION_INTERVAL_MS = 500L
-        const val MIN_BUFFER_MS = 50_000
-        const val MAX_BUFFER_MS = 50_000
-        const val PLAYBACK_BUFFER_MS = 1_000
-        const val REBUFFER_PLAYBACK_MS = 2_500
+    companion object {
+        @Volatile
+        private var instance: PlaybackEngine? = null
+
+        fun get(context: Context): PlaybackEngine =
+            instance ?: synchronized(this) { instance ?: PlaybackEngine(context.applicationContext).also { instance = it } }
+
+        /** El motor si ya se creó; no lo crea. */
+        fun existing(): PlaybackEngine? = instance
+
+        private const val POSITION_INTERVAL_MS = 500L
+        private const val MIN_BUFFER_MS = 50_000
+        private const val MAX_BUFFER_MS = 50_000
+        private const val PLAYBACK_BUFFER_MS = 1_000
+        private const val REBUFFER_PLAYBACK_MS = 2_500
     }
 }
