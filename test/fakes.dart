@@ -6,6 +6,7 @@ import 'package:argos/domain/models/download_progress.dart';
 import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/player_state.dart';
 import 'package:argos/domain/models/stream_option.dart';
+import 'package:argos/domain/models/video_details.dart';
 import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/watch_entry.dart';
@@ -17,6 +18,7 @@ import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
+import 'package:argos/domain/ports/video_details_engine_port.dart';
 import 'package:argos/domain/ports/watch_history_store_port.dart';
 
 /// Dobles de prueba en memoria de los puertos de almacenamiento y de canales.
@@ -41,6 +43,22 @@ class FakeSubscriptionStore implements ISubscriptionStore {
 
   @override
   Future<void> remove(String channelId) async => channels.remove(channelId);
+}
+
+/// Datos de video en memoria; con [gates] una petición espera a que el test la complete.
+class FakeVideoDetailsEngine implements IVideoDetailsEngine {
+  final requested = <String>[];
+  final gates = <String, Completer<VideoDetails>>{};
+  final byId = <String, VideoDetails>{};
+
+  @override
+  Future<VideoDetails> details(String videoId) {
+    requested.add(videoId);
+    final gate = gates[videoId];
+    if (gate != null) return gate.future;
+    final found = byId[videoId];
+    return found == null ? Future.error(Exception('sin datos')) : Future.value(found);
+  }
 }
 
 class FakeWatchHistoryStore implements IWatchHistoryStore {

@@ -6,6 +6,7 @@ import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
 import '../infrastructure/native_player_engine.dart';
 import '../infrastructure/native_search_engine.dart';
+import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
@@ -19,6 +20,7 @@ import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/subscriptions_controller.dart';
 import 'controllers/update_controller.dart';
+import 'controllers/video_details_controller.dart';
 import 'controllers/watch_history_controller.dart';
 
 /// Motores y controladores que viven mientras la app está abierta; las pantallas los reciben
@@ -37,6 +39,7 @@ class AppServices {
   final SubscriptionsController subscriptions;
   final FeedController feed;
   final NewVideosController newVideos;
+  final VideoDetailsController videoDetails;
 
   AppServices._({
     required this.search,
@@ -52,6 +55,7 @@ class AppServices {
     required this.subscriptions,
     required this.feed,
     required this.newVideos,
+    required this.videoDetails,
   });
 
   /// Abre la base local y crea los motores y controladores. Los datos se leen con [load].
@@ -64,12 +68,13 @@ class AppServices {
     final feed = FeedController(engine: channels, subscriptions: subscriptions);
     final player = PlayerController(engine: NativePlayerEngine());
     final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
+    final nowPlaying = NowPlayingController(player: player, downloads: downloads, history: watchHistory);
     return AppServices._(
       search: NativeSearchEngine(),
       channels: channels,
       player: player,
       downloads: downloads,
-      nowPlaying: NowPlayingController(player: player, downloads: downloads, history: watchHistory),
+      nowPlaying: nowPlaying,
       pip: PipController(engine: NativePipEngine()),
       updates: UpdateController(updater: NativeAppUpdater()),
       folders: folders,
@@ -78,6 +83,7 @@ class AppServices {
       subscriptions: subscriptions,
       feed: feed,
       newVideos: NewVideosController(feed: feed),
+      videoDetails: VideoDetailsController(engine: NativeVideoDetailsEngine(), nowPlaying: nowPlaying),
     );
   }
 
