@@ -24,6 +24,9 @@ class _FakeEngine implements ISearchEngine {
   }
 
   @override
+  Future<List<String>> suggestions(String query) async => const [];
+
+  @override
   Future<SearchPage> more(String token) {
     if (failure != null) return Future.error(failure!);
     return Future.value(pages[token]!);
