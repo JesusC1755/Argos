@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../app_services.dart';
 import '../tabs/feed_tab.dart';
 import '../tabs/history_tab.dart';
@@ -69,6 +70,7 @@ class _ArgosShellState extends State<ArgosShell> {
     final services = widget.services;
     // Con el teclado abierto (escribiendo una búsqueda) la barra estorba: se oculta.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final systemInset = MediaQuery.viewPaddingOf(context).bottom;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -101,17 +103,26 @@ class _ArgosShellState extends State<ArgosShell> {
                   UpdateBanner(updates: services.updates),
                   HidingBar(
                     visible: _barVisible,
-                    child: NavigationBar(
-                      selectedIndex: _index,
-                      onDestinationSelected: _onTabSelected,
-                      destinations: const [
-                        NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
-                        NavigationDestination(icon: Icon(Icons.subscriptions_outlined), selectedIcon: Icon(Icons.subscriptions_rounded), label: 'Suscripciones'),
-                        NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historial'),
-                        NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Ajustes'),
-                      ],
+                    // El hueco de los botones del sistema lo pinta la franja de abajo, no la barra.
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeBottom: true,
+                      child: NavigationBar(
+                        backgroundColor: AppTheme.surface,
+                        selectedIndex: _index,
+                        onDestinationSelected: _onTabSelected,
+                        destinations: const [
+                          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
+                          NavigationDestination(icon: Icon(Icons.subscriptions_outlined), selectedIcon: Icon(Icons.subscriptions_rounded), label: 'Suscripciones'),
+                          NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historial'),
+                          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Ajustes'),
+                        ],
+                      ),
                     ),
                   ),
+                  // Fondo oscuro fijo bajo los botones del sistema, también con la barra recogida:
+                  // así no se ve el contenido a través de ellos y el cuerpo (con el mini-reproductor) acaba encima.
+                  ColoredBox(color: AppTheme.surface, child: SizedBox(height: systemInset, width: double.infinity)),
                 ],
               ),
       ),
