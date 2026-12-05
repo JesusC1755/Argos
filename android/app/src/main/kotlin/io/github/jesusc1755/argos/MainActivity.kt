@@ -133,6 +133,8 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                "search" -> runSearch(call.argument<String>("query"), result) { YouTubeSearch.search(it) }
+                "searchMore" -> runSearch(call.argument<String>("token"), result) { YouTubeSearch.continuation(it) }
                 "download" -> startDownload(call.arguments as? Map<*, *> ?: emptyMap<String, Any>(), result)
                 "cancelDownload" -> {
                     if (DownloadStateHolder.activeId != null) DownloadService.cancel(applicationContext)
@@ -140,6 +142,22 @@ class MainActivity : FlutterActivity() {
                 }
                 "getActiveDownload" -> result.success(DownloadStateHolder.pendingSnapshot()?.event)
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Ejecuta una búsqueda de red fuera del hilo principal y entrega el JSON crudo a Flutter. */
+    private fun runSearch(argument: String?, result: MethodChannel.Result, request: (String) -> String) {
+        if (argument.isNullOrBlank()) {
+            result.error("INVALID_ARGS", "Falta la consulta", null)
+            return
+        }
+        engineScope.launch {
+            try {
+                val json = request(argument)
+                withContext(Dispatchers.Main) { result.success(json) }
+            } catch (e: Throwable) {
+                withContext(Dispatchers.Main) { result.error("SEARCH_ERROR", DownloadEvents.cleanError(e.message), null) }
             }
         }
     }

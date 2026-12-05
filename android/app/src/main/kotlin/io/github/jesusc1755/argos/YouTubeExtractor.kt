@@ -3,8 +3,6 @@ package io.github.jesusc1755.argos
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Análisis de YouTube con una sola petición al API interno (`/youtubei/v1/player`) y el cliente
@@ -27,8 +25,6 @@ object YouTubeExtractor {
     const val USER_AGENT =
         "com.google.ios.youtubeproducer/$CLIENT_VERSION ($DEVICE_MODEL; U; CPU iOS 18_3_2 like Mac OS X;)"
 
-    private const val PLAYER_URL = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
-
     private val idPatterns = listOf(
         Regex("""^https?://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/|v/)([A-Za-z0-9_-]{11})"""),
         Regex("""^https?://(?:www\.)?youtu\.be/([A-Za-z0-9_-]{11})"""),
@@ -42,7 +38,7 @@ object YouTubeExtractor {
         idPatterns.firstNotNullOfOrNull { it.find(url.trim())?.groupValues?.get(1) }
 
     fun analyze(videoId: String): String {
-        val response = JSONObject(post(requestBody(videoId)))
+        val response = YouTubeApi.post("player", requestBody(videoId), CLIENT_ID, CLIENT_VERSION, USER_AGENT)
 
         val playability = response.optJSONObject("playabilityStatus")
         val status = playability?.optString("status")
@@ -83,7 +79,7 @@ object YouTubeExtractor {
             .toString()
     }
 
-    private fun requestBody(videoId: String): String = JSONObject()
+    private fun requestBody(videoId: String): JSONObject = JSONObject()
         .put(
             "context", JSONObject().put(
                 "client", JSONObject()
@@ -107,28 +103,6 @@ object YouTubeExtractor {
         )
         .put("contentCheckOk", true)
         .put("racyCheckOk", true)
-        .toString()
-
-    private fun post(body: String): String {
-        val connection = URL(PLAYER_URL).openConnection() as HttpURLConnection
-        try {
-            connection.requestMethod = "POST"
-            connection.connectTimeout = 10_000
-            connection.readTimeout = 15_000
-            connection.doOutput = true
-            connection.setRequestProperty("User-Agent", USER_AGENT)
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("X-Youtube-Client-Name", CLIENT_ID)
-            connection.setRequestProperty("X-Youtube-Client-Version", CLIENT_VERSION)
-            connection.setRequestProperty("Origin", "https://www.youtube.com")
-            connection.outputStream.use { it.write(body.toByteArray()) }
-            val code = connection.responseCode
-            if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code del API de YouTube")
-            return connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
 
     /** Convierte un formato del API al JSON que lee Dart. Null si no trae URL directa. */
     private fun toFormat(f: JSONObject): JSONObject? {
