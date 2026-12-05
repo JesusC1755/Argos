@@ -87,8 +87,8 @@ class PlaybackEngine private constructor(context: Context) {
     private var request: Request? = null
     private var loadJob: Job? = null
 
-    // El video solo se decodifica si hay dónde dibujarlo; en segundo plano queda solo el audio.
-    private var surfaceAttached = false
+    /** La superficie donde se dibuja el video; null si ninguna vista lo muestra. El video solo se decodifica si hay dónde dibujarlo. */
+    private var surface: android.view.TextureView? = null
     private var appVisible = true
 
     /**
@@ -138,16 +138,18 @@ class PlaybackEngine private constructor(context: Context) {
         }
     }
 
-    /** Enlaza el video con una superficie de dibujo (la vista de Flutter). */
+    /** Enlaza el video con una superficie de dibujo (la vista de Flutter); sustituye a la anterior. */
     fun attach(view: android.view.TextureView) {
         player.setVideoTextureView(view)
-        surfaceAttached = true
+        surface = view
         updateVideoEnabled()
     }
 
+    /** Suelta [view]. Si el video ya pasó a otra superficie, no toca nada: el orden en que Flutter crea y destruye las vistas no importa. */
     fun detach(view: android.view.TextureView) {
+        if (surface !== view) return
         player.clearVideoTextureView(view)
-        surfaceAttached = false
+        surface = null
         updateVideoEnabled()
     }
 
@@ -180,7 +182,7 @@ class PlaybackEngine private constructor(context: Context) {
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
     private fun updateVideoEnabled() {
-        val enabled = surfaceAttached && appVisible
+        val enabled = surface != null && appVisible
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
             .build()

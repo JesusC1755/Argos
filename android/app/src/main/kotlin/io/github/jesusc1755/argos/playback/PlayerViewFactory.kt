@@ -7,13 +7,16 @@ import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 
-/** Vista de Flutter (`AndroidView`) donde se dibuja el video de [PlaybackEngine]. */
+/**
+ * Vista de Flutter (`AndroidView`) donde se dibuja el video de [PlaybackEngine]. Los parámetros de
+ * creación pueden traer `keepScreenOn` (por defecto verdadero) para no apagar la pantalla.
+ */
 class PlayerViewFactory(private val engine: () -> PlaybackEngine) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
 
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
         val engine = engine()
-        // La pantalla no se apaga sola mientras se ve el video.
-        val texture = TextureView(context).apply { keepScreenOn = true }
+        val keepScreenOn = (args as? Map<*, *>)?.get("keepScreenOn") as? Boolean ?: true
+        val texture = TextureView(context).apply { this.keepScreenOn = keepScreenOn }
         engine.attach(texture)
         return object : PlatformView {
             override fun getView(): View = texture
