@@ -91,7 +91,17 @@ class PlaybackEngine private constructor(context: Context) {
     private var surfaceAttached = false
     private var appVisible = true
 
-    val isPlaying: Boolean get() = player.isPlaying
+    /**
+     * El usuario dejó el video en pausa o este terminó. Sin nada cargado (`IDLE`) no cuenta: es el
+     * tramo en que se analiza el video recién abierto, y ahí también debe abrirse la ventana flotante.
+     * `player.isPlaying` no sirve para esto: es falso mientras carga o se recupera de un corte.
+     */
+    val isPausedOrEnded: Boolean
+        get() = when (player.playbackState) {
+            Player.STATE_ENDED -> true
+            Player.STATE_IDLE -> false
+            else -> !player.playWhenReady
+        }
 
     /** Tras un error se reanaliza y se reintenta una vez (las URLs caducan a las ~6 h). */
     private var retried = false

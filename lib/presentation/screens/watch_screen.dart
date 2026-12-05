@@ -46,40 +46,49 @@ class _WatchScreenState extends State<WatchScreen> {
     super.dispose();
   }
 
+  /// El video deja de estar a la vista al empezar la animación de salida, no al terminarla:
+  /// si se sale de la app en medio, la ventana flotante mostraría la pantalla de debajo.
+  void _onPop(bool didPop, Object? result) {
+    if (didPop) _services.pip.setVideoOnScreen(false);
+  }
+
   /// El video que suena ahora; puede no ser el de este widget si se abrió otro desde el canal.
   VideoSummary get _video => _services.nowPlaying.video ?? widget.video;
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([_services.nowPlaying, _player, _downloads, _services.pip]),
-      builder: (context, _) {
-        if (_services.pip.inPip) return _pipView();
-        final info = _downloads.info;
-        final progress = _downloads.progress;
-        return Scaffold(
-          appBar: AppBar(
-            actions: [
-              IconButton(tooltip: 'Ventana flotante', icon: const Icon(Icons.picture_in_picture_alt_rounded), onPressed: _enterPip),
-            ],
-          ),
-          body: ListView(
-            children: [
-              _PlayerArea(player: _player, surfaceKey: _surfaceKey, thumbnailUrl: _video.thumbnailUrl),
-              _Details(video: _video, info: info, onChannelTap: _openChannel),
-              if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _services.nowPlaying.retry),
-              if (info != null) _actions(info),
-              if (progress != null)
-                DownloadStatusCard(
-                  progress: progress,
-                  onCancel: _downloads.cancel,
-                  onOpenFolder: _downloads.openFolder,
-                  onRetry: _downloads.retry,
-                ),
-            ],
-          ),
-        );
-      },
+    return PopScope(
+      onPopInvokedWithResult: _onPop,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_services.nowPlaying, _player, _downloads, _services.pip]),
+        builder: (context, _) {
+          if (_services.pip.inPip) return _pipView();
+          final info = _downloads.info;
+          final progress = _downloads.progress;
+          return Scaffold(
+            appBar: AppBar(
+              actions: [
+                IconButton(tooltip: 'Ventana flotante', icon: const Icon(Icons.picture_in_picture_alt_rounded), onPressed: _enterPip),
+              ],
+            ),
+            body: ListView(
+              children: [
+                _PlayerArea(player: _player, surfaceKey: _surfaceKey, thumbnailUrl: _video.thumbnailUrl),
+                _Details(video: _video, info: info, onChannelTap: _openChannel),
+                if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _services.nowPlaying.retry),
+                if (info != null) _actions(info),
+                if (progress != null)
+                  DownloadStatusCard(
+                    progress: progress,
+                    onCancel: _downloads.cancel,
+                    onOpenFolder: _downloads.openFolder,
+                    onRetry: _downloads.retry,
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

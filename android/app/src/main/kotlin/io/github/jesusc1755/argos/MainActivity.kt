@@ -298,7 +298,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (pipAutoEnter && PlaybackEngine.existing()?.isPlaying == true) enterPictureInPicture()
+        if (pipAutoEnter && PlaybackEngine.existing()?.isPausedOrEnded != true) enterPictureInPicture()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
