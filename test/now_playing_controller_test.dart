@@ -94,4 +94,17 @@ void main() {
     await nowPlaying.retry();
     expect(mediaEngine.analyzed, [_a.url, _a.url]);
   });
+
+  test('avisa solo cuando cambia que la pantalla del video está abierta', () {
+    var notified = 0;
+    nowPlaying.addListener(() => notified++);
+
+    nowPlaying.setWatchScreenOpen(true);
+    nowPlaying.setWatchScreenOpen(true);
+    expect(nowPlaying.isWatchScreenOpen, isTrue);
+    nowPlaying.setWatchScreenOpen(false);
+
+    expect(nowPlaying.isWatchScreenOpen, isFalse);
+    expect(notified, 2);
+  });
 }

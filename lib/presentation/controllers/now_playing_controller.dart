@@ -22,8 +22,20 @@ class NowPlayingController extends ChangeNotifier {
   /// Para descartar el arranque de un video que ya se reemplazó por otro.
   int _generation = 0;
 
+  bool _watchScreenOpen = false;
+
   /// El video cargado; null si no hay ninguno.
   VideoSummary? get video => _video;
+
+  /// La pantalla del video está abierta. Solo una vista recibe el video a la vez, así que mientras
+  /// lo está el mini-reproductor no lo dibuja.
+  bool get isWatchScreenOpen => _watchScreenOpen;
+
+  void setWatchScreenOpen(bool open) {
+    if (open == _watchScreenOpen) return;
+    _watchScreenOpen = open;
+    notifyListeners();
+  }
 
   /// Muestra [video]. Si ya es el que suena no hace nada, así que volver a su pantalla no lo reinicia.
   Future<void> open(VideoSummary video) async {

@@ -75,17 +75,23 @@ class _ArgosShellState extends State<ArgosShell> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
-        body: HideOnScroll(
-          visible: _barVisible,
-          child: IndexedStack(
-            index: _index,
-            children: [
-              _tab(0, FeedTab(services: services)),
-              _tab(1, SubscriptionsTab(services: services)),
-              _tab(2, HistoryTab(services: services)),
-              _tab(3, SettingsTab(services: services)),
-            ],
-          ),
+        body: Stack(
+          children: [
+            HideOnScroll(
+              visible: _barVisible,
+              child: IndexedStack(
+                index: _index,
+                children: [
+                  _tab(0, FeedTab(services: services)),
+                  _tab(1, SubscriptionsTab(services: services)),
+                  _tab(2, HistoryTab(services: services)),
+                  _tab(3, SettingsTab(services: services)),
+                ],
+              ),
+            ),
+            // Flota sobre el contenido; con el teclado abierto taparía lo que se escribe.
+            if (!keyboardOpen) Positioned.fill(child: MiniPlayer(services: services)),
+          ],
         ),
         bottomNavigationBar: keyboardOpen
             ? null
@@ -93,7 +99,6 @@ class _ArgosShellState extends State<ArgosShell> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   UpdateBanner(updates: services.updates),
-                  MiniPlayer(services: services),
                   HidingBar(
                     visible: _barVisible,
                     child: NavigationBar(

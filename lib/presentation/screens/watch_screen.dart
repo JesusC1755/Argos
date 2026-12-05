@@ -4,7 +4,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
-import '../../infrastructure/native_player_engine.dart';
 import '../app_services.dart';
 import '../controllers/download_controller.dart';
 import '../controllers/player_controller.dart';
@@ -12,7 +11,7 @@ import '../navigation.dart';
 import '../widgets/download_sheet.dart';
 import '../widgets/download_status_card.dart';
 import '../widgets/quality_sheet.dart';
-import '../widgets/video_tile.dart';
+import '../widgets/video_surface.dart';
 
 /// Reproduce un video sin anuncios, con selector de calidad y el botón de descarga.
 class WatchScreen extends StatefulWidget {
@@ -38,6 +37,8 @@ class _WatchScreenState extends State<WatchScreen> {
     super.initState();
     _services.nowPlaying.open(widget.video);
     _services.pip.setVideoOnScreen(true);
+    // Avisa tras construir la pantalla: no se puede notificar a otros widgets mientras se construye.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _services.nowPlaying.setWatchScreenOpen(true));
   }
 
   @override
@@ -47,9 +48,12 @@ class _WatchScreenState extends State<WatchScreen> {
   }
 
   /// El video deja de estar a la vista al empezar la animación de salida, no al terminarla:
-  /// si se sale de la app en medio, la ventana flotante mostraría la pantalla de debajo.
+  /// si se sale de la app en medio, la ventana flotante mostraría la pantalla de debajo. Desde
+  /// ese momento el video pasa al mini-reproductor.
   void _onPop(bool didPop, Object? result) {
-    if (didPop) _services.pip.setVideoOnScreen(false);
+    if (!didPop) return;
+    _services.pip.setVideoOnScreen(false);
+    _services.nowPlaying.setWatchScreenOpen(false);
   }
 
   /// El video que suena ahora; puede no ser el de este widget si se abrió otro desde el canal.
@@ -99,7 +103,7 @@ class _WatchScreenState extends State<WatchScreen> {
       body: Center(
         child: AspectRatio(
           aspectRatio: _player.state.aspectRatio,
-          child: _VideoSurface(key: _surfaceKey, player: _player, thumbnailUrl: _video.thumbnailUrl),
+          child: VideoSurface(key: _surfaceKey, player: _player, thumbnailUrl: _video.thumbnailUrl),
         ),
       ),
     );
@@ -167,7 +171,7 @@ class _PlayerArea extends StatelessWidget {
       children: [
         AspectRatio(
           aspectRatio: state.aspectRatio,
-          child: _VideoSurface(key: surfaceKey, player: player, thumbnailUrl: thumbnailUrl),
+          child: VideoSurface(key: surfaceKey, player: player, thumbnailUrl: thumbnailUrl),
         ),
         if (state.error != null)
           Padding(padding: const EdgeInsets.all(8), child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
@@ -188,27 +192,6 @@ class _PlayerArea extends StatelessWidget {
             ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-/// El video, con la miniatura debajo mientras carga.
-class _VideoSurface extends StatelessWidget {
-  final PlayerController player;
-  final String? thumbnailUrl;
-
-  const _VideoSurface({super.key, required this.player, required this.thumbnailUrl});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      alignment: Alignment.center,
-      children: [
-        VideoThumbnail(url: thumbnailUrl),
-        if (player.hasVideo) const AndroidView(viewType: NativePlayerEngine.viewType),
-        if (player.state.isBuffering || !player.hasVideo) const Center(child: CircularProgressIndicator()),
       ],
     );
   }
