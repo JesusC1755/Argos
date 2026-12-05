@@ -5,23 +5,24 @@ import '../../core/utils/formatters.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
+import 'channel_row.dart';
 import 'download_sheet.dart';
 import 'download_status_card.dart';
 import 'quality_sheet.dart';
 
-/// Lo que va debajo del video cuando se ve en grande: barra de posición, título, canal, calidad,
-/// botón de descarga y su progreso. [bottomPadding] deja libre el hueco de los botones del sistema.
+/// Lo que va debajo del video cuando se ve en grande: barra de posición, título, canal con su botón
+/// Suscribirse, calidad, botón de descarga y su progreso. [bottomPadding] deja libre el hueco de los botones del sistema.
 class WatchPage extends StatelessWidget {
   final AppServices services;
   final VideoSummary video;
-  final VoidCallback onChannelTap;
+  final ValueChanged<String> onOpenChannel;
   final double bottomPadding;
 
   const WatchPage({
     super.key,
     required this.services,
     required this.video,
-    required this.onChannelTap,
+    required this.onOpenChannel,
     this.bottomPadding = 0,
   });
 
@@ -30,7 +31,7 @@ class WatchPage extends StatelessWidget {
     final player = services.player;
     final downloads = services.downloads;
     return ListenableBuilder(
-      listenable: Listenable.merge([player, downloads]),
+      listenable: Listenable.merge([player, downloads, services.videoDetails, services.subscriptions]),
       builder: (context, _) {
         final info = downloads.info;
         final progress = downloads.progress;
@@ -38,7 +39,8 @@ class WatchPage extends StatelessWidget {
           padding: EdgeInsets.only(bottom: bottomPadding),
           children: [
             _Controls(services: services),
-            _Details(video: video, info: info, onChannelTap: onChannelTap),
+            _Details(video: video, info: info),
+            _channel(),
             if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
             if (info != null) _actions(context, info),
             if (progress != null)
@@ -51,6 +53,21 @@ class WatchPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  /// El canal sale de los datos del video; mientras llegan (o si fallan) se muestra el nombre que
+  /// ya se conocía y el botón Suscribirse espera.
+  Widget _channel() {
+    final channel = services.videoDetails.details?.channel;
+    final channelId = channel?.id ?? video.channelId;
+    return ChannelRow(
+      name: channel?.name ?? video.channel,
+      avatarUrl: channel?.avatarUrl,
+      subscribersText: channel?.subscribersText,
+      subscribed: channel == null ? null : services.subscriptions.isSubscribed(channel.id),
+      onOpen: channelId == null ? null : () => onOpenChannel(channelId),
+      onToggleSubscription: channel == null ? null : () => services.subscriptions.toggle(channel),
     );
   }
 
@@ -125,27 +142,23 @@ class _Controls extends StatelessWidget {
 class _Details extends StatelessWidget {
   final VideoSummary video;
   final MediaInfo? info;
-  final VoidCallback onChannelTap;
 
-  const _Details({required this.video, required this.info, required this.onChannelTap});
+  const _Details({required this.video, required this.info});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final details = [video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty);
-    final channelStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.secondary, fontWeight: FontWeight.w600);
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(info?.title ?? video.title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap: video.channelId == null ? null : onChannelTap,
-            child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(video.channel, style: channelStyle)),
-          ),
-          if (details.isNotEmpty) Text(details.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted)),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(details.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted)),
+          ],
         ],
       ),
     );

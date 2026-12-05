@@ -159,7 +159,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
                   services: _services,
                   video: video,
                   bottomPadding: insets.bottom,
-                  onChannelTap: () => _openChannel(video),
+                  onOpenChannel: _openChannel,
                 ),
               ),
             ),
@@ -343,9 +343,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   }
 
   /// Abrir el canal recoge el video a la tarjeta para ver el canal debajo.
-  void _openChannel(VideoSummary video) {
-    final channelId = video.channelId;
-    if (channelId == null) return;
+  void _openChannel(String channelId) {
     _settle(false);
     widget.onOpenChannel(channelId);
   }
