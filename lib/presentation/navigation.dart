@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/models/video_summary.dart';
 import 'app_services.dart';
+import 'screens/all_subscriptions_screen.dart';
 import 'screens/channel_screen.dart';
 import 'screens/search_results_screen.dart';
 import 'screens/search_screen.dart';
@@ -24,9 +25,14 @@ void openSearchResults(BuildContext context, AppServices services, String query)
 void openVideo(BuildContext context, AppServices services, VideoSummary video) =>
     _push(context, WatchScreen(services: services, video: video), fullScreen: true);
 
-/// Se completa al volver de la pantalla del canal.
-Future<void> openChannel(BuildContext context, AppServices services, String channelId) =>
-    _push(context, ChannelScreen(services: services, channelId: channelId));
+/// Se completa al volver de la pantalla del canal. Abrirlo cuenta como haber visto sus novedades.
+Future<void> openChannel(BuildContext context, AppServices services, String channelId) {
+  services.newVideos.markSeen(channelId);
+  return _push(context, ChannelScreen(services: services, channelId: channelId));
+}
+
+void openAllSubscriptions(BuildContext context, AppServices services) =>
+    _push(context, AllSubscriptionsScreen(services: services));
 
 Future<void> _push(BuildContext context, Widget screen, {bool fullScreen = false}) =>
     Navigator.of(context, rootNavigator: fullScreen).push(MaterialPageRoute<void>(builder: (_) => screen));
