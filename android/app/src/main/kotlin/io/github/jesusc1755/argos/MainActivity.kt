@@ -133,8 +133,10 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
-                "search" -> runSearch(call.argument<String>("query"), result) { YouTubeSearch.search(it) }
-                "searchMore" -> runSearch(call.argument<String>("token"), result) { YouTubeSearch.continuation(it) }
+                "search" -> runWebRequest(call.argument<String>("query"), result) { YouTubeWeb.search(it) }
+                "searchMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.searchMore(it) }
+                "channelVideos" -> runWebRequest(call.argument<String>("channelId"), result) { YouTubeWeb.channelVideos(it) }
+                "channelMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.channelMore(it) }
                 "download" -> startDownload(call.arguments as? Map<*, *> ?: emptyMap<String, Any>(), result)
                 "cancelDownload" -> {
                     if (DownloadStateHolder.activeId != null) DownloadService.cancel(applicationContext)
@@ -146,10 +148,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Ejecuta una búsqueda de red fuera del hilo principal y entrega el JSON crudo a Flutter. */
-    private fun runSearch(argument: String?, result: MethodChannel.Result, request: (String) -> String) {
+    /** Ejecuta una consulta web (búsqueda o canal) fuera del hilo principal y entrega el JSON crudo a Flutter. */
+    private fun runWebRequest(argument: String?, result: MethodChannel.Result, request: (String) -> String) {
         if (argument.isNullOrBlank()) {
-            result.error("INVALID_ARGS", "Falta la consulta", null)
+            result.error("INVALID_ARGS", "Falta el argumento de la consulta", null)
             return
         }
         engineScope.launch {

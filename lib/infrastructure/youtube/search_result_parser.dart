@@ -1,7 +1,7 @@
 import '../../domain/models/search_page.dart';
 import '../../domain/models/video_summary.dart';
 
-/// Convierte el JSON de `YouTubeSearch.kt` en un [SearchPage]. Busca los renderers por nombre en
+/// Convierte el JSON de `YouTubeWeb.kt` en un [SearchPage]. Busca los renderers por nombre en
 /// todo el árbol, y no por su ruta, para tolerar cambios de estructura de YouTube.
 class SearchResultParser {
   static SearchPage parse(Map<String, dynamic> json) {

@@ -6,7 +6,7 @@ import '../domain/models/search_page.dart';
 import '../domain/ports/search_engine_port.dart';
 import 'youtube/search_result_parser.dart';
 
-/// Búsqueda de YouTube: la petición la hace el lado nativo (`YouTubeSearch.kt`) y aquí se interpreta.
+/// Búsqueda de YouTube: la petición la hace el lado nativo (`YouTubeWeb.kt`) y aquí se interpreta.
 class NativeSearchEngine implements ISearchEngine {
   static const MethodChannel _channel = MethodChannel('io.github.jesusc1755.argos/engine');
 
