@@ -2,11 +2,14 @@ package io.github.jesusc1755.argos
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.util.Log
+import android.util.Rational
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -29,6 +32,13 @@ class MainActivity : FlutterActivity() {
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
     private var playerStateJob: Job? = null
+
+    /** Flutter pide entrar solo en ventana flotante al salir de la app (hay un video a la vista). */
+    private var pipAutoEnter = false
+    private var pipEvents: EventChannel.EventSink? = null
+
+    /** En ventana flotante y sin haberla expandido: si la actividad se detiene es que se cerró con la X. */
+    private var pipDismissable = false
     private val playback by lazy { PlaybackEngine.get(this) }
 
     private val FOLDER_CHANNEL = "io.github.jesusc1755.argos/folder_picker"
@@ -37,6 +47,9 @@ class MainActivity : FlutterActivity() {
 
     private val PLAYER_CHANNEL = "io.github.jesusc1755.argos/player"
     private val PLAYER_STATE_CHANNEL = "io.github.jesusc1755.argos/player_state"
+
+    private val PIP_CHANNEL = "io.github.jesusc1755.argos/pip"
+    private val PIP_STATE_CHANNEL = "io.github.jesusc1755.argos/pip_state"
 
     private val PERMISSIONS_CHANNEL = "io.github.jesusc1755.argos/permissions"
 
@@ -109,6 +122,7 @@ class MainActivity : FlutterActivity() {
 
         // 4. Reproductor
         configurePlayer(flutterEngine)
+        configurePictureInPicture(flutterEngine)
 
         // 5. Canal del motor: análisis y descarga de YouTube
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL).setMethodCallHandler { call, result ->
@@ -226,6 +240,69 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    /** Ventana flotante: Flutter decide si se entra sola al salir de la app o con un botón. */
+    private fun configurePictureInPicture(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PIP_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setAutoEnter" -> {
+                    pipAutoEnter = call.argument<Boolean>("enabled") == true
+                    result.success(null)
+                }
+                "enter" -> result.success(enterPictureInPicture())
+                else -> result.notImplemented()
+            }
+        }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, PIP_STATE_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    pipEvents = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    pipEvents = null
+                }
+            }
+        )
+    }
+
+    /** Pasa a ventana flotante con la proporción del video; falso si el sistema no puede. */
+    private fun enterPictureInPicture(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val size = PlaybackEngine.existing()?.player?.videoSize
+        val ratio = if (size != null && size.width > 0 && size.height > 0) size.width.toDouble() / size.height else 16.0 / 9
+        // Android solo admite proporciones entre 1:2,39 y 2,39:1.
+        val clamped = ratio.coerceIn(1 / 2.39, 2.39)
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational((clamped * 1000).toInt(), 1000)).build()
+        return try {
+            enterPictureInPictureMode(params)
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "No se pudo entrar en ventana flotante: ${e.message}")
+            false
+        }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (pipAutoEnter && PlaybackEngine.existing()?.isPlaying == true) enterPictureInPicture()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        if (isInPictureInPictureMode) {
+            pipDismissable = true
+            PlaybackEngine.existing()?.setAppVisible(true)
+        }
+        pipEvents?.success(isInPictureInPictureMode)
+    }
+
+    /** Expandir la ventana flotante vuelve a la app: ya no se puede "cerrar" desde ahí. */
+    override fun onResume() {
+        super.onResume()
+        // Algunos sistemas reanudan la actividad dentro de la propia ventana flotante.
+        if (!isInPictureInPictureMode) pipDismissable = false
+    }
+
     private fun startDownload(args: Map<*, *>, result: MethodChannel.Result) {
         val id = args["id"] as? String
         val url = args["url"] as? String ?: ""
@@ -275,6 +352,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onStop() {
+        // Cerrar la ventana flotante con la X detiene la actividad: se pausa el video.
+        if (pipDismissable) PlaybackEngine.existing()?.pause()
         PlaybackEngine.existing()?.setAppVisible(false)
         super.onStop()
     }
