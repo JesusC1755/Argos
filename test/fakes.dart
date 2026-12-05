@@ -11,6 +11,7 @@ import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/watch_entry.dart';
 import 'package:argos/domain/ports/channel_engine_port.dart';
 import 'package:argos/domain/ports/media_engine_port.dart';
+import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
 import 'package:argos/domain/ports/watch_history_store_port.dart';
@@ -144,4 +145,23 @@ class FakeMediaEngine implements IMediaEngine {
 
   @override
   void cancel() {}
+}
+
+class FakePictureInPicture implements IPictureInPicture {
+  final controller = StreamController<bool>.broadcast(sync: true);
+  final autoEnterCalls = <bool>[];
+  var entered = 0;
+  var canEnter = true;
+
+  @override
+  Stream<bool> get changes => controller.stream;
+
+  @override
+  Future<void> setAutoEnter(bool enabled) async => autoEnterCalls.add(enabled);
+
+  @override
+  Future<bool> enter() async {
+    entered++;
+    return canEnter;
+  }
 }

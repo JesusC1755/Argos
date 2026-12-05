@@ -75,7 +75,7 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_services.folders, _services.watchHistory]),
+        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip]),
         builder: (context, _) => ListView(
           children: [
             const _SectionTitle('Carpetas de descarga'),
@@ -86,6 +86,22 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
             const _SectionTitle('Permisos'),
             for (final entry in _permissions.entries)
               if (entry.value != PermissionState.notRequired) _permissionTile(entry.key, entry.value),
+            const _SectionTitle('Reproducción'),
+            ListTile(
+              title: const Text('Al salir de la app con un video'),
+              subtitle: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SegmentedButton<bool>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('Ventana flotante')),
+                    ButtonSegment(value: false, label: Text('Solo audio')),
+                  ],
+                  selected: {_services.pip.autoEnter},
+                  onSelectionChanged: (selection) => _services.pip.setAutoEnter(selection.first),
+                ),
+              ),
+            ),
             const _SectionTitle('Historial'),
             SwitchListTile(
               title: const Text('Pausar el historial de videos'),

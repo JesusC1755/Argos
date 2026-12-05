@@ -2,6 +2,7 @@ import '../domain/ports/channel_engine_port.dart';
 import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_channel_engine.dart';
 import '../infrastructure/native_media_engine.dart';
+import '../infrastructure/native_pip_engine.dart';
 import '../infrastructure/native_player_engine.dart';
 import '../infrastructure/native_search_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
@@ -11,6 +12,7 @@ import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
 import 'controllers/now_playing_controller.dart';
+import 'controllers/pip_controller.dart';
 import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/subscriptions_controller.dart';
@@ -24,6 +26,7 @@ class AppServices {
   final PlayerController player;
   final DownloadController downloads;
   final NowPlayingController nowPlaying;
+  final PipController pip;
   final DownloadFoldersController folders;
   final SearchHistoryController searchHistory;
   final WatchHistoryController watchHistory;
@@ -36,6 +39,7 @@ class AppServices {
     required this.player,
     required this.downloads,
     required this.nowPlaying,
+    required this.pip,
     required this.folders,
     required this.searchHistory,
     required this.watchHistory,
@@ -58,6 +62,7 @@ class AppServices {
       player: player,
       downloads: downloads,
       nowPlaying: NowPlayingController(player: player, downloads: downloads, history: watchHistory),
+      pip: PipController(engine: NativePipEngine()),
       folders: folders,
       searchHistory: SearchHistoryController(),
       watchHistory: watchHistory,
@@ -68,5 +73,6 @@ class AppServices {
 
   /// Lee del teléfono carpetas, historiales y suscripciones. Al cargar las suscripciones, el
   /// feed pide solo los videos de sus canales.
-  Future<void> load() => Future.wait([folders.load(), searchHistory.load(), watchHistory.load(), subscriptions.load()]);
+  Future<void> load() =>
+      Future.wait([folders.load(), searchHistory.load(), watchHistory.load(), subscriptions.load(), pip.load()]);
 }

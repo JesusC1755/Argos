@@ -17,8 +17,9 @@ void openSearchResults(BuildContext context, AppServices services, String query)
 void openVideo(BuildContext context, AppServices services, VideoSummary video) =>
     _push(context, WatchScreen(services: services, video: video));
 
-void openChannel(BuildContext context, AppServices services, String channelId) =>
+/// Se completa al volver de la pantalla del canal.
+Future<void> openChannel(BuildContext context, AppServices services, String channelId) =>
     _push(context, ChannelScreen(services: services, channelId: channelId));
 
-void _push(BuildContext context, Widget screen) =>
+Future<void> _push(BuildContext context, Widget screen) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));

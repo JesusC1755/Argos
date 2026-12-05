@@ -26,6 +26,9 @@ class WatchScreen extends StatefulWidget {
 }
 
 class _WatchScreenState extends State<WatchScreen> {
+  /// Mantiene la superficie del video al pasar a la ventana flotante y volver.
+  final GlobalKey _surfaceKey = GlobalKey();
+
   AppServices get _services => widget.services;
   PlayerController get _player => _services.player;
   DownloadController get _downloads => _services.downloads;
@@ -34,21 +37,36 @@ class _WatchScreenState extends State<WatchScreen> {
   void initState() {
     super.initState();
     _services.nowPlaying.open(widget.video);
+    _services.pip.setVideoOnScreen(true);
   }
 
   @override
+  void dispose() {
+    _services.pip.setVideoOnScreen(false);
+    super.dispose();
+  }
+
+  /// El video que suena ahora; puede no ser el de este widget si se abrió otro desde el canal.
+  VideoSummary get _video => _services.nowPlaying.video ?? widget.video;
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([_services.nowPlaying, _player, _downloads]),
-        builder: (context, _) {
-          final info = _downloads.info;
-          final progress = _downloads.progress;
-          return ListView(
+    return ListenableBuilder(
+      listenable: Listenable.merge([_services.nowPlaying, _player, _downloads, _services.pip]),
+      builder: (context, _) {
+        if (_services.pip.inPip) return _pipView();
+        final info = _downloads.info;
+        final progress = _downloads.progress;
+        return Scaffold(
+          appBar: AppBar(
+            actions: [
+              IconButton(tooltip: 'Ventana flotante', icon: const Icon(Icons.picture_in_picture_alt_rounded), onPressed: _enterPip),
+            ],
+          ),
+          body: ListView(
             children: [
-              _PlayerArea(player: _player, thumbnailUrl: widget.video.thumbnailUrl),
-              _Details(video: widget.video, info: info, onChannelTap: _openChannel),
+              _PlayerArea(player: _player, surfaceKey: _surfaceKey, thumbnailUrl: _video.thumbnailUrl),
+              _Details(video: _video, info: info, onChannelTap: _openChannel),
               if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _services.nowPlaying.retry),
               if (info != null) _actions(info),
               if (progress != null)
@@ -59,15 +77,40 @@ class _WatchScreenState extends State<WatchScreen> {
                   onRetry: _downloads.retry,
                 ),
             ],
-          );
-        },
+          ),
+        );
+      },
+    );
+  }
+
+  /// En la ventana flotante solo se dibuja el video.
+  Widget _pipView() {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: AspectRatio(
+          aspectRatio: _player.state.aspectRatio,
+          child: _VideoSurface(key: _surfaceKey, player: _player, thumbnailUrl: _video.thumbnailUrl),
+        ),
       ),
     );
   }
 
-  void _openChannel() {
-    final channelId = widget.video.channelId;
-    if (channelId != null) openChannel(context, _services, channelId);
+  Future<void> _enterPip() async {
+    final entered = await _services.pip.enter();
+    if (!entered && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Este teléfono no permite la ventana flotante')));
+    }
+  }
+
+  /// La ventana flotante muestra lo que haya en pantalla: mientras se ve el canal no debe abrirse sola.
+  Future<void> _openChannel() async {
+    final channelId = _video.channelId;
+    if (channelId == null) return;
+    await _services.pip.setVideoOnScreen(false);
+    if (!mounted) return;
+    await openChannel(context, _services, channelId);
+    _services.pip.setVideoOnScreen(true);
   }
 
   Widget _actions(MediaInfo info) {
@@ -99,12 +142,13 @@ class _WatchScreenState extends State<WatchScreen> {
   }
 }
 
-/// Video con la miniatura debajo mientras carga, la barra de posición y play/pausa.
+/// Video con la barra de posición y play/pausa.
 class _PlayerArea extends StatelessWidget {
   final PlayerController player;
+  final GlobalKey surfaceKey;
   final String? thumbnailUrl;
 
-  const _PlayerArea({required this.player, required this.thumbnailUrl});
+  const _PlayerArea({required this.player, required this.surfaceKey, required this.thumbnailUrl});
 
   @override
   Widget build(BuildContext context) {
@@ -114,15 +158,7 @@ class _PlayerArea extends StatelessWidget {
       children: [
         AspectRatio(
           aspectRatio: state.aspectRatio,
-          child: Stack(
-            fit: StackFit.expand,
-            alignment: Alignment.center,
-            children: [
-              VideoThumbnail(url: thumbnailUrl),
-              if (player.hasVideo) const AndroidView(viewType: NativePlayerEngine.viewType),
-              if (state.isBuffering || !player.hasVideo) const Center(child: CircularProgressIndicator()),
-            ],
-          ),
+          child: _VideoSurface(key: surfaceKey, player: player, thumbnailUrl: thumbnailUrl),
         ),
         if (state.error != null)
           Padding(padding: const EdgeInsets.all(8), child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
@@ -143,6 +179,27 @@ class _PlayerArea extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// El video, con la miniatura debajo mientras carga.
+class _VideoSurface extends StatelessWidget {
+  final PlayerController player;
+  final String? thumbnailUrl;
+
+  const _VideoSurface({super.key, required this.player, required this.thumbnailUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      alignment: Alignment.center,
+      children: [
+        VideoThumbnail(url: thumbnailUrl),
+        if (player.hasVideo) const AndroidView(viewType: NativePlayerEngine.viewType),
+        if (player.state.isBuffering || !player.hasVideo) const Center(child: CircularProgressIndicator()),
       ],
     );
   }
