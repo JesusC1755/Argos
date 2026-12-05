@@ -19,7 +19,7 @@ bool settlesExpanded({required double expansion, required double velocity}) {
 }
 
 /// El video en curso: en pantalla completa con sus detalles debajo, o en una tarjeta flotante en
-/// la esquina de abajo. Es una sola vista de video que cambia de tamaño con [expansion] (0 =
+/// una esquina. Es una sola vista de video que cambia de tamaño con [expansion] (0 =
 /// tarjeta, 1 = pantalla completa), así que se puede arrastrar entre los dos estados como en YouTube.
 ///
 /// Va en el cuerpo de la pantalla principal: la barra inferior queda debajo y se recoge al ampliar.
@@ -55,19 +55,38 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// Mantiene la superficie del video al pasar a la ventana flotante y volver.
   final GlobalKey _surfaceKey = GlobalKey();
 
+  /// Esquina de la tarjeta. Al ampliar y recoger el video siempre vuelve a la de abajo.
   bool _onRight = true;
+  bool _onBottom = true;
 
-  /// Desplazamiento horizontal de la tarjeta respecto a su esquina, en píxeles: sigue al dedo al
-  /// arrastrar y vuelve a 0 con una animación al soltar.
-  late final AnimationController _slide = AnimationController.unbounded(vsync: this);
+  /// Cuánto se ha separado la tarjeta de su esquina, en píxeles. Sigue al dedo al arrastrarla; al
+  /// soltarla se multiplica por [_release], que baja de 1 a 0 y la lleva a la esquina más cercana.
+  Offset _drag = Offset.zero;
+  late final AnimationController _release = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
+
+  /// Verdadero mientras el dedo arrastra la tarjeta (y no el video grande).
+  bool _movingCard = false;
 
   AppServices get _services => widget.services;
   AnimationController get _expansion => widget.expansion;
 
   @override
+  void initState() {
+    super.initState();
+    _expansion.addStatusListener(_onExpansionStatus);
+  }
+
+  @override
   void dispose() {
-    _slide.dispose();
+    _expansion.removeStatusListener(_onExpansionStatus);
+    _release.dispose();
     super.dispose();
+  }
+
+  /// Con el video en grande la tarjeta no se ve: es el momento de devolverla a la esquina de
+  /// abajo sin que se note, para que al recoger el video baje hacia ella.
+  void _onExpansionStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && _expansion.value == 1) _onBottom = true;
   }
 
   @override
@@ -80,7 +99,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
         if (_services.pip.inPip) return _pipView(video);
         return LayoutBuilder(
           builder: (context, constraints) => AnimatedBuilder(
-            animation: Listenable.merge([_expansion, _slide]),
+            animation: Listenable.merge([_expansion, _release]),
             builder: (context, _) => _panel(context, video, constraints.biggest),
           ),
         );
@@ -111,10 +130,10 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     final fullTop = insets.top;
     final cardWidth = min(size.width * PlayerPanel._cardWidthFraction, PlayerPanel._cardMaxWidth);
     final cardHeight = cardWidth / PlayerPanel._videoAspect;
-    final minX = PlayerPanel._margin;
-    final maxX = size.width - cardWidth - PlayerPanel._margin;
-    final cardLeft = ((_onRight ? maxX : minX) + _slide.value).clamp(minX, maxX);
-    final cardTop = size.height - cardHeight - PlayerPanel._margin;
+    final cardSize = Size(cardWidth, cardHeight);
+    final cardPosition = _position(size, cardSize, _drag * _release.value);
+    final cardLeft = cardPosition.dx;
+    final cardTop = cardPosition.dy;
 
     final scale = lerpDouble(cardWidth / fullWidth, 1, e)!;
     final left = lerpDouble(cardLeft, 0, e)!;
@@ -153,8 +172,8 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           child: _gestures(
             e: e,
             travel: travel,
-            cardWidth: cardWidth,
             size: size,
+            cardSize: cardSize,
             child: Material(
               color: Colors.black,
               elevation: 8 * (1 - e),
@@ -184,38 +203,73 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     );
   }
 
-  /// Arrastrar el video en vertical lo amplía o lo recoge siguiendo el dedo; tocar la tarjeta lo
-  /// amplía; en la tarjeta, arrastrar hacia los lados la cambia de esquina.
+  /// Con el video en grande, arrastrarlo hacia abajo lo recoge siguiendo el dedo. Con la tarjeta,
+  /// arrastrarla la mueve libremente y al soltar va a la esquina más cercana; tocarla amplía el video.
   Widget _gestures({
     required double e,
     required double travel,
-    required double cardWidth,
     required Size size,
+    required Size cardSize,
     required Widget child,
   }) {
     return GestureDetector(
       onTap: () {
         if (e < 0.5) _settle(true);
       },
-      onVerticalDragUpdate: (details) => _expansion.value = (_expansion.value - details.delta.dy / travel).clamp(0.0, 1.0),
-      onVerticalDragEnd: (details) =>
-          _settle(settlesExpanded(expansion: _expansion.value, velocity: details.primaryVelocity ?? 0)),
-      onHorizontalDragUpdate: (details) {
-        if (e == 0) _slide.value += details.delta.dx;
+      onPanStart: (_) {
+        _movingCard = _expansion.value == 0;
+        if (_movingCard) {
+          // Se parte de donde está ahora (aunque la animación de la suelta siga a medias), no del
+          // desplazamiento que quedó de la vez anterior.
+          _release.stop();
+          _drag = _drag * _release.value;
+          _release.value = 1;
+        }
       },
-      onHorizontalDragEnd: (_) => _snapToSide(size.width, cardWidth),
+      onPanUpdate: (details) {
+        if (_movingCard) {
+          setState(() => _drag += details.delta);
+        } else {
+          _expansion.value = (_expansion.value - details.delta.dy / travel).clamp(0.0, 1.0);
+        }
+      },
+      onPanEnd: (details) {
+        if (_movingCard) {
+          _snapToCorner(size, cardSize);
+        } else {
+          _settle(settlesExpanded(expansion: _expansion.value, velocity: details.velocity.pixelsPerSecond.dy));
+        }
+      },
       child: child,
     );
   }
 
+  /// Esquina de la tarjeta. Las de arriba quedan bajo la barra de título de las pantallas.
+  Offset _corner(Size size, Size card, {required bool right, required bool bottom}) {
+    const margin = PlayerPanel._margin;
+    return Offset(
+      right ? size.width - card.width - margin : margin,
+      bottom ? size.height - card.height - margin : widget.systemInsets.top + kToolbarHeight + margin,
+    );
+  }
+
+  /// Dónde está la tarjeta: su esquina más lo que se ha separado de ella ([drag]), sin salirse
+  /// del espacio entre las cuatro esquinas.
+  Offset _position(Size size, Size card, Offset drag) {
+    final topLeft = _corner(size, card, right: false, bottom: false);
+    final bottomRight = _corner(size, card, right: true, bottom: true);
+    final raw = _corner(size, card, right: _onRight, bottom: _onBottom) + drag;
+    return Offset(raw.dx.clamp(topLeft.dx, bottomRight.dx), raw.dy.clamp(topLeft.dy, bottomRight.dy));
+  }
+
   /// Al soltar la tarjeta, la lleva a la esquina más cercana con una animación corta.
-  void _snapToSide(double width, double cardWidth) {
-    final restRight = width - cardWidth - PlayerPanel._margin;
-    final rest = _onRight ? restRight : PlayerPanel._margin;
-    final left = (rest + _slide.value).clamp(PlayerPanel._margin, restRight);
-    _onRight = left + cardWidth / 2 > width / 2;
-    _slide.value = left - (_onRight ? restRight : PlayerPanel._margin);
-    _slide.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
+  void _snapToCorner(Size size, Size card) {
+    final position = _position(size, card, _drag);
+    _onRight = position.dx + card.width / 2 > size.width / 2;
+    _onBottom = position.dy + card.height / 2 > size.height / 2;
+    _drag = position - _corner(size, card, right: _onRight, bottom: _onBottom);
+    _release.value = 1;
+    _release.animateTo(0, curve: Curves.easeOut);
   }
 
   /// Pausa y cerrar sobre la tarjeta, y una línea de progreso abajo.
