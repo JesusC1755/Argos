@@ -122,6 +122,14 @@ class PlaybackEngine(context: Context) {
 
     fun pause() = player.pause()
 
+    /** Detiene la reproducción y descarta el video cargado (al salir de su pantalla). */
+    fun stop() {
+        loadJob?.cancel()
+        request = null
+        player.stop()
+        player.clearMediaItems()
+    }
+
     fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
     fun release() {

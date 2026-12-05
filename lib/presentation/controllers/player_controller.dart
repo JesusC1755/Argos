@@ -50,8 +50,10 @@ class PlayerController extends ChangeNotifier {
     await _engine.load(_info!.url, height: quality.height, start: start);
   }
 
+  /// Al cerrar la pantalla del video se detiene la reproducción.
   @override
   void dispose() {
+    _engine.stop();
     _subscription.cancel();
     super.dispose();
   }

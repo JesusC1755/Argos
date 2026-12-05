@@ -12,4 +12,7 @@ abstract class IPlayerEngine {
   Future<void> pause();
 
   Future<void> seekTo(Duration position);
+
+  /// Detiene la reproducción y descarta el video cargado.
+  Future<void> stop();
 }

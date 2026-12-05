@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeEngine implements IPlayerEngine {
   final controller = StreamController<PlayerState>.broadcast();
   final loads = <({String url, int? height, Duration start})>[];
+  var stops = 0;
 
   @override
   Stream<PlayerState> get states => controller.stream;
@@ -26,6 +27,9 @@ class _FakeEngine implements IPlayerEngine {
 
   @override
   Future<void> seekTo(Duration position) async {}
+
+  @override
+  Future<void> stop() async => stops++;
 }
 
 MediaInfo _info(String url) => MediaInfo(url: url, title: 't', videoOptions: const [], audioOptions: const []);
@@ -72,5 +76,11 @@ void main() {
 
     await player.play(_info('https://youtu.be/b'), _hd);
     expect(engine.loads.last, (url: 'https://youtu.be/b', height: 720, start: Duration.zero));
+  });
+
+  test('al cerrar el controlador se detiene la reproducción', () async {
+    await player.play(_info('https://youtu.be/a'), _hd);
+    player.dispose();
+    expect(engine.stops, 1);
   });
 }

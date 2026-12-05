@@ -180,6 +180,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "play" -> playback.play().also { result.success(null) }
                 "pause" -> playback.pause().also { result.success(null) }
+                "stop" -> playback.stop().also { result.success(null) }
                 "seekTo" -> {
                     playback.seekTo(call.argument<Number>("positionMs")?.toLong() ?: 0L)
                     result.success(null)

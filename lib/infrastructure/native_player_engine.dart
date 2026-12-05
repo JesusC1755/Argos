@@ -27,6 +27,9 @@ class NativePlayerEngine implements IPlayerEngine {
   @override
   Future<void> seekTo(Duration position) => _channel.invokeMethod('seekTo', {'positionMs': position.inMilliseconds});
 
+  @override
+  Future<void> stop() => _channel.invokeMethod('stop');
+
   static PlayerState _toState(Map event) => PlayerState(
         isPlaying: event['playing'] == true,
         isBuffering: event['buffering'] == true,
