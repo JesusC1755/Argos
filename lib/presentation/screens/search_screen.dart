@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../app_services.dart';
 import '../widgets/search_field.dart';
-import 'search_results_screen.dart';
+import '../navigation.dart';
 
-/// Inicio: campo de búsqueda y el historial de búsquedas.
-class HomeScreen extends StatefulWidget {
+/// Búsqueda: campo de texto y el historial de búsquedas.
+class SearchScreen extends StatefulWidget {
   final AppServices services;
 
-  const HomeScreen({super.key, required this.services});
+  const SearchScreen({super.key, required this.services});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _SearchScreenState extends State<SearchScreen> {
   final _query = TextEditingController();
 
   AppServices get _services => widget.services;
@@ -28,33 +28,31 @@ class _HomeScreenState extends State<HomeScreen> {
   void _search(String query) {
     final text = query.trim();
     if (text.isEmpty) return;
-    _services.history.add(text);
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => SearchResultsScreen(services: _services, query: text),
-    ));
+    _services.searchHistory.add(text);
+    openSearchResults(context, _services, text);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Argos')),
+      appBar: AppBar(title: const Text('Buscar')),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: SearchField(controller: _query, onSubmitted: _search),
+            child: SearchField(controller: _query, onSubmitted: _search, autofocus: true),
           ),
           Expanded(
             child: ListenableBuilder(
-              listenable: _services.history,
+              listenable: _services.searchHistory,
               builder: (context, _) => _History(
-                entries: _services.history.entries,
+                entries: _services.searchHistory.entries,
                 onSelected: (entry) {
                   _query.text = entry;
                   _search(entry);
                 },
-                onRemoved: _services.history.remove,
-                onCleared: _services.history.clear,
+                onRemoved: _services.searchHistory.remove,
+                onCleared: _services.searchHistory.clear,
               ),
             ),
           ),

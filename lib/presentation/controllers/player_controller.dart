@@ -31,13 +31,14 @@ class PlayerController extends ChangeNotifier {
   bool get hasVideo => _info != null;
 
   /// Reproduce [info] con la calidad [quality] (un video, no un audio). Si ya se está
-  /// reproduciendo ese mismo video, solo cambia de calidad y sigue desde la posición actual.
-  Future<void> play(MediaInfo info, StreamOption quality) async {
+  /// reproduciendo ese mismo video, solo cambia de calidad y sigue desde la posición actual; si no,
+  /// empieza en [start].
+  Future<void> play(MediaInfo info, StreamOption quality, {Duration start = Duration.zero}) async {
     assert(!quality.isAudioOnly, 'El reproductor necesita una calidad de video');
     final sameVideo = _info?.url == info.url;
     if (sameVideo && quality == _quality) return;
     _info = info;
-    await _load(quality, sameVideo ? _state.position : Duration.zero);
+    await _load(quality, sameVideo ? _state.position : start);
   }
 
   Future<void> togglePlayPause() => _state.isPlaying ? _engine.pause() : _engine.play();

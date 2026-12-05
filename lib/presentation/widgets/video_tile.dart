@@ -4,17 +4,22 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/models/video_summary.dart';
 
-/// Un resultado de búsqueda: miniatura con la duración, título y "canal · vistas · publicado".
+/// Un video de una lista: miniatura con la duración, título y "canal · vistas · publicado".
+/// [progress] (0 a 1) dibuja una barra con lo que ya se vio; [trailing] va a la derecha del título.
 class VideoTile extends StatelessWidget {
   final VideoSummary video;
   final VoidCallback onTap;
+  final double? progress;
+  final Widget? trailing;
 
-  const VideoTile({super.key, required this.video, required this.onTap});
+  const VideoTile({super.key, required this.video, required this.onTap, this.progress, this.trailing});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final details = [video.channel, video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty);
+    final progress = this.progress;
+    final trailing = this.trailing;
 
     return InkWell(
       onTap: onTap,
@@ -41,22 +46,37 @@ class VideoTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (progress != null && progress > 0)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: LinearProgressIndicator(value: progress, minHeight: 3, backgroundColor: Colors.black54),
+                    ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(14, 10, 6, 0),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    details.join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                          details.join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+                        ),
+                      ],
+                    ),
                   ),
+                  if (trailing != null) trailing,
                 ],
               ),
             ),

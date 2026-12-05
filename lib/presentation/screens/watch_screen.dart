@@ -7,7 +7,9 @@ import '../../domain/models/video_summary.dart';
 import '../../infrastructure/native_player_engine.dart';
 import '../app_services.dart';
 import '../controllers/download_controller.dart';
+import '../controllers/playback_progress_recorder.dart';
 import '../controllers/player_controller.dart';
+import '../navigation.dart';
 import '../widgets/download_sheet.dart';
 import '../widgets/download_status_card.dart';
 import '../widgets/quality_sheet.dart';
@@ -28,24 +30,30 @@ class _WatchScreenState extends State<WatchScreen> {
   late final PlayerController _player = PlayerController(engine: widget.services.player);
   late final DownloadController _downloads =
       DownloadController(engine: widget.services.media, folders: widget.services.folders);
+  late final PlaybackProgressRecorder _recorder;
 
   @override
   void initState() {
     super.initState();
+    _recorder = PlaybackProgressRecorder(player: _player, history: widget.services.watchHistory, video: widget.video);
     _prepare();
   }
 
-  /// Analiza el video y lo reproduce en la mejor calidad.
+  /// Analiza el video y lo reproduce en la mejor calidad, desde donde se dejó si ya se había visto.
   Future<void> _prepare() async {
+    final history = widget.services.watchHistory;
+    final resumeAt = history.resumeAt(widget.video.id) ?? Duration.zero;
     await _downloads.analyze(widget.video.url);
     final info = _downloads.info;
     if (!mounted || info == null || info.videoOptions.isEmpty) return;
-    await _player.play(info, info.videoOptions.first);
+    await _player.play(info, info.videoOptions.first, start: resumeAt);
+    history.record(widget.video);
     await _downloads.restoreActiveDownload();
   }
 
   @override
   void dispose() {
+    _recorder.dispose();
     _player.dispose();
     _downloads.dispose();
     super.dispose();
@@ -63,7 +71,7 @@ class _WatchScreenState extends State<WatchScreen> {
           return ListView(
             children: [
               _PlayerArea(player: _player, thumbnailUrl: widget.video.thumbnailUrl),
-              _Details(video: widget.video, info: info),
+              _Details(video: widget.video, info: info, onChannelTap: _openChannel),
               if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _prepare),
               if (info != null) _actions(info),
               if (progress != null)
@@ -78,6 +86,11 @@ class _WatchScreenState extends State<WatchScreen> {
         },
       ),
     );
+  }
+
+  void _openChannel() {
+    final channelId = widget.video.channelId;
+    if (channelId != null) openChannel(context, widget.services, channelId);
   }
 
   Widget _actions(MediaInfo info) {
@@ -161,13 +174,15 @@ class _PlayerArea extends StatelessWidget {
 class _Details extends StatelessWidget {
   final VideoSummary video;
   final MediaInfo? info;
+  final VoidCallback onChannelTap;
 
-  const _Details({required this.video, required this.info});
+  const _Details({required this.video, required this.info, required this.onChannelTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final details = [video.channel, video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty);
+    final details = [video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty);
+    final channelStyle = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.secondary, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -175,7 +190,11 @@ class _Details extends StatelessWidget {
         children: [
           Text(info?.title ?? video.title, style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(details.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted)),
+          InkWell(
+            onTap: video.channelId == null ? null : onChannelTap,
+            child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(video.channel, style: channelStyle)),
+          ),
+          if (details.isNotEmpty) Text(details.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted)),
         ],
       ),
     );

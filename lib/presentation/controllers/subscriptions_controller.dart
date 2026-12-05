@@ -10,13 +10,18 @@ class SubscriptionsController extends ChangeNotifier {
   SubscriptionsController({required ISubscriptionStore store}) : _store = store;
 
   List<ChannelInfo> _channels = const [];
+  bool _isLoaded = false;
 
   List<ChannelInfo> get channels => _channels;
+
+  /// Falso hasta que se leen del teléfono; evita mostrar "sin suscripciones" por un instante.
+  bool get isLoaded => _isLoaded;
 
   bool isSubscribed(String channelId) => _channels.any((c) => c.id == channelId);
 
   Future<void> load() async {
     _channels = await _store.all();
+    _isLoaded = true;
     notifyListeners();
   }
 

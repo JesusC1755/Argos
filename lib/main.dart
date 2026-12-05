@@ -5,13 +5,15 @@ import 'package:flutter/material.dart';
 import 'core/logging/app_logger.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/app_services.dart';
-import 'presentation/screens/home_screen.dart';
+import 'presentation/screens/argos_shell.dart';
 
 void main() {
-  runZonedGuarded(() {
+  runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     FlutterError.onError = (details) => talker.handle(details.exception, details.stack);
-    runApp(ArgosApp(services: AppServices()..folders.load()..history.load()));
+    final services = await AppServices.create();
+    runApp(ArgosApp(services: services));
+    unawaited(services.load());
   }, (error, stack) {
     talker.handle(error, stack);
   });
@@ -28,7 +30,7 @@ class ArgosApp extends StatelessWidget {
       title: 'Argos',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
-      home: HomeScreen(services: services),
+      home: ArgosShell(services: services),
     );
   }
 }

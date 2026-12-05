@@ -52,6 +52,11 @@ void main() {
     expect(player.quality, _hd);
   });
 
+  test('un video nuevo puede empezar en la posición pedida', () async {
+    await player.play(_info('https://youtu.be/a'), _hd, start: const Duration(minutes: 3));
+    expect(engine.loads.single.start, const Duration(minutes: 3));
+  });
+
   test('cambiar de calidad conserva la posición', () async {
     final info = _info('https://youtu.be/a');
     await player.play(info, _hd);
