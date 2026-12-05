@@ -11,6 +11,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import io.github.jesusc1755.argos.playback.PlaybackEngine
+import io.github.jesusc1755.argos.playback.PlayerViewFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -26,10 +28,15 @@ class MainActivity : FlutterActivity() {
     private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var progressJob: Job? = null
+    private var playerStateJob: Job? = null
+    private val playback by lazy { PlaybackEngine(this) }
 
     private val FOLDER_CHANNEL = "io.github.jesusc1755.argos/folder_picker"
     private val ENGINE_CHANNEL = "io.github.jesusc1755.argos/engine"
     private val PROGRESS_CHANNEL = "io.github.jesusc1755.argos/download_progress"
+
+    private val PLAYER_CHANNEL = "io.github.jesusc1755.argos/player"
+    private val PLAYER_STATE_CHANNEL = "io.github.jesusc1755.argos/player_state"
 
     private val PERMISSIONS_CHANNEL = "io.github.jesusc1755.argos/permissions"
 
@@ -100,7 +107,10 @@ class MainActivity : FlutterActivity() {
             }
         )
 
-        // 4. Canal del motor: análisis y descarga de YouTube
+        // 4. Reproductor
+        configurePlayer(flutterEngine)
+
+        // 5. Canal del motor: análisis y descarga de YouTube
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "analyzeUrl" -> {
@@ -132,6 +142,62 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Reproductor: la vista de video, sus controles y el estado que se envía a Flutter. */
+    private fun configurePlayer(flutterEngine: FlutterEngine) {
+        flutterEngine.platformViewsController.registry
+            .registerViewFactory(PlayerViewFactory.VIEW_TYPE, PlayerViewFactory { playback })
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PLAYER_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "load" -> {
+                    val url = call.argument<String>("url")
+                    if (url.isNullOrEmpty()) {
+                        result.error("INVALID_URL", "URL vacía", null)
+                    } else {
+                        playback.load(url, call.argument<Int>("height") ?: 0, call.argument<Number>("startMs")?.toLong() ?: 0L)
+                        result.success(null)
+                    }
+                }
+                "play" -> playback.play().also { result.success(null) }
+                "pause" -> playback.pause().also { result.success(null) }
+                "seekTo" -> {
+                    playback.seekTo(call.argument<Number>("positionMs")?.toLong() ?: 0L)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, PLAYER_STATE_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    playerStateJob?.cancel()
+                    playerStateJob = mainScope.launch {
+                        playback.state.collect { s ->
+                            events?.success(
+                                mapOf(
+                                    "playing" to s.isPlaying,
+                                    "buffering" to s.isBuffering,
+                                    "position" to s.positionMs,
+                                    "duration" to s.durationMs,
+                                    "buffered" to s.bufferedMs,
+                                    "width" to s.videoWidth,
+                                    "height" to s.videoHeight,
+                                    "error" to s.error,
+                                )
+                            )
+                        }
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    playerStateJob?.cancel()
+                    playerStateJob = null
+                }
+            }
+        )
     }
 
     private fun startDownload(args: Map<*, *>, result: MethodChannel.Result) {
@@ -178,6 +244,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         progressJob?.cancel()
+        playerStateJob?.cancel()
+        playback.release()
         mainScope.cancel()
         engineScope.cancel()
         super.onDestroy()
