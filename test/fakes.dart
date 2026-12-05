@@ -9,6 +9,9 @@ import 'package:argos/domain/models/stream_option.dart';
 import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/watch_entry.dart';
+import 'package:argos/core/utils/app_version.dart';
+import 'package:argos/domain/models/release_info.dart';
+import 'package:argos/domain/ports/app_updater_port.dart';
 import 'package:argos/domain/ports/channel_engine_port.dart';
 import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
@@ -163,5 +166,50 @@ class FakePictureInPicture implements IPictureInPicture {
   Future<bool> enter() async {
     entered++;
     return canEnter;
+  }
+}
+
+ReleaseInfo release(String version) => ReleaseInfo(
+      version: AppVersion.parse(version)!,
+      name: 'Argos $version',
+      notes: 'Notas',
+      apkName: 'Argos-$version-Android-arm64.apk',
+      apkUrl: 'https://github.com/x/Argos-$version-Android-arm64.apk',
+    );
+
+class FakeAppUpdater implements IAppUpdater {
+  String installed = '0.1.0';
+
+  /// Lo que devuelve la consulta; null = el release no trae APK compatible.
+  ReleaseInfo? latest;
+  Object? checkFailure;
+  Object? installFailure;
+  InstallResult installResult = InstallResult.started;
+  int checks = 0;
+  int downloads = 0;
+  int installs = 0;
+
+  @override
+  Future<String> installedVersion() async => installed;
+
+  @override
+  Future<ReleaseInfo?> latestRelease() async {
+    checks++;
+    if (checkFailure != null) throw checkFailure!;
+    return latest;
+  }
+
+  @override
+  Future<void> download(ReleaseInfo release, {void Function(double progress)? onProgress}) async {
+    downloads++;
+    onProgress?.call(0.5);
+    onProgress?.call(1);
+  }
+
+  @override
+  Future<InstallResult> install() async {
+    installs++;
+    if (installFailure != null) throw installFailure!;
+    return installResult;
   }
 }
