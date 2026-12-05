@@ -37,6 +37,12 @@ class FeedController extends ChangeNotifier {
   List<VideoSummary> get items => _items;
   bool get isLoading => _loading > 0;
 
+  /// Videos cargados de [channelId], del más nuevo al más viejo; vacía si aún no responde.
+  List<VideoSummary> videosOf(String channelId) => _byChannel[channelId] ?? const [];
+
+  /// Canales suscritos que ya respondieron con al menos un video.
+  Iterable<String> get loadedChannelIds => _subscriptions.channels.map((c) => c.id).where((id) => videosOf(id).isNotEmpty);
+
   /// Canales suscritos que no respondieron en su última carga.
   int get failedChannels => _subscriptions.channels.where((c) => _failed.contains(c.id)).length;
 

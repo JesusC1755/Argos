@@ -12,6 +12,7 @@ import '../infrastructure/storage/sqlite_watch_history_store.dart';
 import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
+import 'controllers/new_videos_controller.dart';
 import 'controllers/now_playing_controller.dart';
 import 'controllers/pip_controller.dart';
 import 'controllers/player_controller.dart';
@@ -35,6 +36,7 @@ class AppServices {
   final WatchHistoryController watchHistory;
   final SubscriptionsController subscriptions;
   final FeedController feed;
+  final NewVideosController newVideos;
 
   AppServices._({
     required this.search,
@@ -49,6 +51,7 @@ class AppServices {
     required this.watchHistory,
     required this.subscriptions,
     required this.feed,
+    required this.newVideos,
   });
 
   /// Abre la base local y crea los motores y controladores. Los datos se leen con [load].
@@ -58,6 +61,7 @@ class AppServices {
     final subscriptions = SubscriptionsController(store: SqliteSubscriptionStore(database));
     final folders = DownloadFoldersController();
     final watchHistory = WatchHistoryController(store: SqliteWatchHistoryStore(database));
+    final feed = FeedController(engine: channels, subscriptions: subscriptions);
     final player = PlayerController(engine: NativePlayerEngine());
     final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
     return AppServices._(
@@ -72,17 +76,19 @@ class AppServices {
       searchHistory: SearchHistoryController(),
       watchHistory: watchHistory,
       subscriptions: subscriptions,
-      feed: FeedController(engine: channels, subscriptions: subscriptions),
+      feed: feed,
+      newVideos: NewVideosController(feed: feed),
     );
   }
 
-  /// Lee del teléfono carpetas, historiales y suscripciones. Al cargar las suscripciones, el
+  /// Lee del teléfono carpetas, historiales suscripciones y lo último visto de cada canal. Al cargar las suscripciones, el
   /// feed pide solo los videos de sus canales. También busca en segundo plano una versión nueva.
   Future<void> load() => Future.wait([
         folders.load(),
         searchHistory.load(),
         watchHistory.load(),
         subscriptions.load(),
+        newVideos.load(),
         pip.load(),
         updates.checkOnStartup(),
       ]);
