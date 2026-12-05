@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import 'core/logging/app_logger.dart';
 import 'infrastructure/native_media_engine.dart';
+import 'infrastructure/native_player_engine.dart';
 import 'presentation/controllers/download_controller.dart';
 import 'presentation/controllers/download_folders_controller.dart';
+import 'presentation/controllers/player_controller.dart';
 import 'presentation/screens/download_playground_screen.dart';
 
 void main() {
@@ -32,7 +34,7 @@ class ArgosApp extends StatelessWidget {
   }
 }
 
-/// Crea los controladores de descarga de la pantalla provisional.
+/// Crea los controladores de descarga y reproducción de la pantalla provisional.
 class _DownloadPlayground extends StatefulWidget {
   const _DownloadPlayground();
 
@@ -44,14 +46,16 @@ class _DownloadPlaygroundState extends State<_DownloadPlayground> {
   late final DownloadFoldersController _folders = DownloadFoldersController()..load();
   late final DownloadController _downloads = DownloadController(engine: NativeMediaEngine(), folders: _folders)
     ..restoreActiveDownload();
+  late final PlayerController _player = PlayerController(engine: NativePlayerEngine());
 
   @override
   void dispose() {
+    _player.dispose();
     _downloads.dispose();
     _folders.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => DownloadPlaygroundScreen(downloads: _downloads);
+  Widget build(BuildContext context) => DownloadPlaygroundScreen(downloads: _downloads, player: _player);
 }

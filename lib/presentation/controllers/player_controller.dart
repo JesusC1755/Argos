@@ -1,0 +1,58 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../domain/models/media_info.dart';
+import '../../domain/models/player_state.dart';
+import '../../domain/models/stream_option.dart';
+import '../../domain/ports/player_engine_port.dart';
+
+/// Reproduce el video analizado y permite cambiar de calidad sin perder la posición.
+class PlayerController extends ChangeNotifier {
+  final IPlayerEngine _engine;
+  late final StreamSubscription<PlayerState> _subscription;
+
+  PlayerController({required IPlayerEngine engine}) : _engine = engine {
+    _subscription = _engine.states.listen((state) {
+      _state = state;
+      notifyListeners();
+    });
+  }
+
+  PlayerState _state = const PlayerState();
+  MediaInfo? _info;
+  StreamOption? _quality;
+
+  PlayerState get state => _state;
+
+  /// Calidad que se está reproduciendo; null si no se ha empezado.
+  StreamOption? get quality => _quality;
+
+  bool get hasVideo => _info != null;
+
+  /// Reproduce [info] con la calidad [quality] (un video, no un audio). Si ya se está
+  /// reproduciendo ese mismo video, solo cambia de calidad y sigue desde la posición actual.
+  Future<void> play(MediaInfo info, StreamOption quality) async {
+    assert(!quality.isAudioOnly, 'El reproductor necesita una calidad de video');
+    final sameVideo = _info?.url == info.url;
+    if (sameVideo && quality == _quality) return;
+    _info = info;
+    await _load(quality, sameVideo ? _state.position : Duration.zero);
+  }
+
+  Future<void> togglePlayPause() => _state.isPlaying ? _engine.pause() : _engine.play();
+
+  Future<void> seekTo(Duration position) => _engine.seekTo(position);
+
+  Future<void> _load(StreamOption quality, Duration start) async {
+    _quality = quality;
+    notifyListeners();
+    await _engine.load(_info!.url, height: quality.height, start: start);
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
