@@ -7,7 +7,8 @@ import 'screens/search_results_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/watch_screen.dart';
 
-/// Pantallas que se abren encima de la barra inferior.
+/// Búsqueda, resultados y canal se abren dentro de la pestaña actual, con la barra inferior a la
+/// vista. El video va a pantalla completa, sobre toda la app.
 void openSearch(BuildContext context, AppServices services) =>
     _push(context, SearchScreen(services: services));
 
@@ -15,11 +16,11 @@ void openSearchResults(BuildContext context, AppServices services, String query)
     _push(context, SearchResultsScreen(services: services, query: query));
 
 void openVideo(BuildContext context, AppServices services, VideoSummary video) =>
-    _push(context, WatchScreen(services: services, video: video));
+    _push(context, WatchScreen(services: services, video: video), fullScreen: true);
 
 /// Se completa al volver de la pantalla del canal.
 Future<void> openChannel(BuildContext context, AppServices services, String channelId) =>
     _push(context, ChannelScreen(services: services, channelId: channelId));
 
-Future<void> _push(BuildContext context, Widget screen) =>
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+Future<void> _push(BuildContext context, Widget screen, {bool fullScreen = false}) =>
+    Navigator.of(context, rootNavigator: fullScreen).push(MaterialPageRoute<void>(builder: (_) => screen));
