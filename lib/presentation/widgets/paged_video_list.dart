@@ -80,7 +80,7 @@ class _PagedVideoListState extends State<PagedVideoList> {
   Widget _tile(BuildContext context, VideoSummary video) => VideoTile(
         video: video,
         progress: widget.services.watchHistory.progressOf(video.id),
-        onTap: () => openVideo(context, widget.services, video),
+        onTap: () => openVideo(widget.services, video),
       );
 
   Widget _emptyMessage() {

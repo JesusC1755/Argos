@@ -36,7 +36,7 @@ class HistoryTab extends StatelessWidget {
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => history.remove(entry.video.id),
                     ),
-                    onTap: () => openVideo(context, services, entry.video),
+                    onTap: () => openVideo(services, entry.video),
                   );
                 },
               ),

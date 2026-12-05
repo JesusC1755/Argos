@@ -29,7 +29,7 @@ class FeedVideoList extends StatelessWidget {
           return VideoTile(
             video: video,
             progress: services.watchHistory.progressOf(video.id),
-            onTap: () => openVideo(context, services, video),
+            onTap: () => openVideo(services, video),
           );
         },
       ),

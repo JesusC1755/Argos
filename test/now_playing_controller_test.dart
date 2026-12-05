@@ -95,16 +95,32 @@ void main() {
     expect(mediaEngine.analyzed, [_a.url, _a.url]);
   });
 
-  test('avisa solo cuando cambia que la pantalla del video está abierta', () {
+  test('ampliar el video avisa solo si cambia y mantiene la pantalla encendida', () async {
+    await nowPlaying.open(_a);
     var notified = 0;
     nowPlaying.addListener(() => notified++);
 
-    nowPlaying.setWatchScreenOpen(true);
-    nowPlaying.setWatchScreenOpen(true);
-    expect(nowPlaying.isWatchScreenOpen, isTrue);
-    nowPlaying.setWatchScreenOpen(false);
+    nowPlaying.setExpanded(true);
+    nowPlaying.setExpanded(true);
+    expect(nowPlaying.isExpanded, isTrue);
+    nowPlaying.setExpanded(false);
 
-    expect(nowPlaying.isWatchScreenOpen, isFalse);
+    expect(nowPlaying.isExpanded, isFalse);
     expect(notified, 2);
+    expect(playerEngine.keepScreenOnCalls, [true, false]);
+  });
+
+  test('sin video no hay nada que ampliar', () {
+    nowPlaying.setExpanded(true);
+    expect(nowPlaying.isExpanded, isFalse);
+  });
+
+  test('cerrar el video lo devuelve a la tarjeta y libera la pantalla', () async {
+    await nowPlaying.open(_a);
+    nowPlaying.setExpanded(true);
+    await nowPlaying.close();
+
+    expect(nowPlaying.isExpanded, isFalse);
+    expect(playerEngine.keepScreenOnCalls.last, isFalse);
   });
 }

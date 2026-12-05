@@ -3,18 +3,21 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../app_services.dart';
+import '../navigation.dart';
 import '../tabs/feed_tab.dart';
 import '../tabs/history_tab.dart';
 import '../tabs/settings_tab.dart';
 import '../tabs/subscriptions_tab.dart';
 import '../widgets/compact_nav_bar.dart';
 import '../widgets/hide_on_scroll.dart';
-import '../widgets/mini_player.dart';
+import '../widgets/player_panel.dart';
+import '../widgets/shrink_vertically.dart';
 import '../widgets/update_banner.dart';
 
 /// Estructura principal: barra inferior con Inicio, Suscripciones, Historial y Ajustes. Cada
-/// pestaña lleva su propia pila de pantallas (búsqueda, resultados, canal), así que la barra y el
-/// mini-reproductor siguen a la vista al navegar. Solo el video se abre a pantalla completa.
+/// pestaña lleva su propia pila de pantallas (búsqueda, resultados, canal), así que la barra y la
+/// tarjeta del video siguen a la vista al navegar. El video es un panel sobre las pestañas: en
+/// pantalla completa recoge la barra inferior y se arrastra hacia abajo para volver a la tarjeta.
 class ArgosShell extends StatefulWidget {
   final AppServices services;
 
@@ -24,19 +27,42 @@ class ArgosShell extends StatefulWidget {
   State<ArgosShell> createState() => _ArgosShellState();
 }
 
-class _ArgosShellState extends State<ArgosShell> {
+class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateMixin {
   int _index = 0;
   final List<GlobalKey<NavigatorState>> _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
 
   /// La barra inferior se recoge al bajar por una lista y vuelve al subir o al cambiar de pantalla.
   final ValueNotifier<bool> _barVisible = ValueNotifier(true);
 
+  /// Cuánto está ampliado el video: 0 es la tarjeta flotante y 1 la pantalla completa. Lo mueven el
+  /// arrastre del panel y [_onNowPlayingChanged]; la barra inferior se recoge a la vez.
+  late final AnimationController _expansion = AnimationController(vsync: this);
+  bool _wasExpanded = false;
+
   NavigatorState get _current => _navigators[_index].currentState!;
 
-  /// Atrás: cierra la pantalla de la pestaña; si no hay, vuelve a Inicio; y desde Inicio sale de la app.
+  @override
+  void initState() {
+    super.initState();
+    widget.services.nowPlaying.addListener(_onNowPlayingChanged);
+  }
+
+  /// Al ampliar o recoger el video (desde un toque, Atrás o al cerrarlo) mueve el panel y avisa a
+  /// la ventana flotante automática de si el video está en grande.
+  void _onNowPlayingChanged() {
+    final expanded = widget.services.nowPlaying.isExpanded;
+    if (expanded == _wasExpanded) return;
+    _wasExpanded = expanded;
+    widget.services.pip.setVideoOnScreen(expanded);
+    _expansion.animateTo(expanded ? 1 : 0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  /// Atrás: recoge el video si está en grande; si no, cierra la pantalla de la pestaña; si no hay, vuelve a Inicio; y desde Inicio sale de la app.
   void _onBack() {
     _barVisible.value = true;
-    if (_current.canPop()) {
+    if (widget.services.nowPlaying.isExpanded) {
+      widget.services.nowPlaying.setExpanded(false);
+    } else if (_current.canPop()) {
       _current.pop();
     } else if (_index != 0) {
       setState(() => _index = 0);
@@ -62,6 +88,8 @@ class _ArgosShellState extends State<ArgosShell> {
 
   @override
   void dispose() {
+    widget.services.nowPlaying.removeListener(_onNowPlayingChanged);
+    _expansion.dispose();
     _barVisible.dispose();
     super.dispose();
   }
@@ -71,7 +99,7 @@ class _ArgosShellState extends State<ArgosShell> {
     final services = widget.services;
     // Con el teclado abierto (escribiendo una búsqueda) la barra estorba: se oculta.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final systemInset = MediaQuery.viewPaddingOf(context).bottom;
+    final systemInsets = MediaQuery.viewPaddingOf(context);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -93,32 +121,43 @@ class _ArgosShellState extends State<ArgosShell> {
               ),
             ),
             // Flota sobre el contenido; con el teclado abierto taparía lo que se escribe.
-            if (!keyboardOpen) Positioned.fill(child: MiniPlayer(services: services)),
+            if (!keyboardOpen)
+              Positioned.fill(
+                child: PlayerPanel(
+                  services: services,
+                  expansion: _expansion,
+                  systemInsets: systemInsets,
+                  onOpenChannel: (channelId) => openChannelOn(_current, services, channelId),
+                ),
+              ),
           ],
         ),
         bottomNavigationBar: keyboardOpen
             ? null
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  UpdateBanner(updates: services.updates),
-                  HidingBar(
-                    visible: _barVisible,
-                    child: CompactNavBar(
-                      selectedIndex: _index,
-                      onSelected: _onTabSelected,
-                      items: const [
-                        CompactNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Inicio'),
-                        CompactNavItem(icon: Icons.subscriptions_outlined, selectedIcon: Icons.subscriptions_rounded, label: 'Suscripciones'),
-                        CompactNavItem(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: 'Historial'),
-                        CompactNavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded, label: 'Ajustes'),
-                      ],
+            : ShrinkVertically(
+                collapse: _expansion,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    UpdateBanner(updates: services.updates),
+                    HidingBar(
+                      visible: _barVisible,
+                      child: CompactNavBar(
+                        selectedIndex: _index,
+                        onSelected: _onTabSelected,
+                        items: const [
+                          CompactNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Inicio'),
+                          CompactNavItem(icon: Icons.subscriptions_outlined, selectedIcon: Icons.subscriptions_rounded, label: 'Suscripciones'),
+                          CompactNavItem(icon: Icons.history_rounded, selectedIcon: Icons.history_rounded, label: 'Historial'),
+                          CompactNavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings_rounded, label: 'Ajustes'),
+                        ],
+                      ),
                     ),
-                  ),
-                  // Fondo oscuro fijo bajo los botones del sistema, también con la barra recogida:
-                  // así no se ve el contenido a través de ellos y el cuerpo (con el mini-reproductor) acaba encima.
-                  ColoredBox(color: AppTheme.surface, child: SizedBox(height: systemInset, width: double.infinity)),
-                ],
+                    // Fondo oscuro fijo bajo los botones del sistema, también con la barra recogida:
+                    // así no se ve el contenido a través de ellos y el cuerpo (con la tarjeta del video) acaba encima.
+                    ColoredBox(color: AppTheme.surface, child: SizedBox(height: systemInsets.bottom, width: double.infinity)),
+                  ],
+                ),
               ),
       ),
     );

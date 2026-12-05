@@ -22,19 +22,22 @@ class NowPlayingController extends ChangeNotifier {
   /// Para descartar el arranque de un video que ya se reemplazó por otro.
   int _generation = 0;
 
-  bool _watchScreenOpen = false;
+  bool _expanded = false;
 
   /// El video cargado; null si no hay ninguno.
   VideoSummary? get video => _video;
 
-  /// La pantalla del video está abierta. Solo una vista recibe el video a la vez, así que mientras
-  /// lo está el mini-reproductor no lo dibuja.
-  bool get isWatchScreenOpen => _watchScreenOpen;
+  /// El video se ve en grande (pantalla completa); si no, queda en la tarjeta flotante.
+  bool get isExpanded => _expanded;
 
-  void setWatchScreenOpen(bool open) {
-    if (open == _watchScreenOpen) return;
-    _watchScreenOpen = open;
+  /// Pasa el video a pantalla completa o a la tarjeta. Sin video cargado no hay nada que ampliar.
+  /// En grande la pantalla no se apaga sola.
+  void setExpanded(bool expanded) {
+    expanded = expanded && _video != null;
+    if (expanded == _expanded) return;
+    _expanded = expanded;
     notifyListeners();
+    player.setKeepScreenOn(expanded);
   }
 
   /// Muestra [video]. Si ya es el que suena no hace nada, así que volver a su pantalla no lo reinicia.
@@ -49,11 +52,12 @@ class NowPlayingController extends ChangeNotifier {
     return video == null ? Future.value() : _start(video);
   }
 
-  /// Detiene el video y lo quita del mini-reproductor.
+  /// Detiene el video y lo quita de la tarjeta flotante.
   Future<void> close() async {
     _generation++;
     _releaseRecorder();
     _video = null;
+    setExpanded(false);
     notifyListeners();
     await player.stop();
   }
