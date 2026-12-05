@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
@@ -214,29 +213,10 @@ class DownloadService : Service() {
 
     /** HTTP directo de las pistas elegidas y unión (o conversión de audio) con [MediaTools]. */
     private suspend fun download(p: Params, analysisJson: String, workDir: File): File {
-        val formats = JSONObject(analysisJson).getJSONArray("formats").let { list -> (0 until list.length()).map { list.getJSONObject(it) } }
-        val audio = formats
-            .filter { it.optString("vcodec") == "none" && it.optString("acodec").startsWith("mp4a") }
-            .sortedWith(
-                compareByDescending<JSONObject> { it.optBoolean("audio_is_default", true) }
-                    .thenByDescending { it.optDouble("tbr", 0.0) }
-            )
-            .firstOrNull() ?: throw IOException("Sin pista de audio AAC")
-
+        val tracks = StreamSelector.select(StreamSelector.formatsOf(analysisJson), p.height, withVideo = !p.isAudioOnly)
         val partsDir = File(workDir, "parts")
-        val audioPart = DirectDownloader.Part(audio.getString("url"), File(partsDir, "audio.m4a"), audio.optLong("filesize"))
-        var videoPart: DirectDownloader.Part? = null
-        if (!p.isAudioOnly) {
-            // Resolución "estándar" = lado menor (1080 en 1920x1080 y en 1080x1920), como en Dart.
-            fun res(f: JSONObject) = minOf(f.optInt("width"), f.optInt("height"))
-            val videos = formats.filter { it.optString("vcodec").startsWith("avc1") && it.optString("acodec") == "none" }
-            val target = if (p.height > 0) p.height else 1080
-            val video = videos.filter { res(it) <= target }
-                .maxWithOrNull(compareBy<JSONObject>({ res(it) }, { it.optDouble("tbr", 0.0) }))
-                ?: videos.minByOrNull { res(it) }
-                ?: throw IOException("Sin pista de vídeo H.264")
-            videoPart = DirectDownloader.Part(video.getString("url"), File(partsDir, "video.mp4"), video.optLong("filesize"))
-        }
+        val audioPart = DirectDownloader.Part(tracks.audio.url, File(partsDir, "audio.m4a"), tracks.audio.size)
+        val videoPart = tracks.video?.let { DirectDownloader.Part(it.url, File(partsDir, "video.mp4"), it.size) }
 
         val started = System.currentTimeMillis()
         DirectDownloader(YouTubeExtractor.USER_AGENT, isCancelled)
