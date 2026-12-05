@@ -15,8 +15,22 @@ class NativePlayerEngine implements IPlayerEngine {
   Stream<PlayerState> get states => _stateChannel.receiveBroadcastStream().map((event) => _toState(event as Map));
 
   @override
-  Future<void> load(String url, {int? height, Duration start = Duration.zero}) =>
-      _channel.invokeMethod('load', {'url': url, 'height': height ?? 0, 'startMs': start.inMilliseconds});
+  Future<void> load(
+    String url, {
+    int? height,
+    Duration start = Duration.zero,
+    String? title,
+    String? artist,
+    String? thumbnailUrl,
+  }) =>
+      _channel.invokeMethod('load', {
+        'url': url,
+        'height': height ?? 0,
+        'startMs': start.inMilliseconds,
+        'title': title,
+        'artist': artist,
+        'thumbnailUrl': thumbnailUrl,
+      });
 
   @override
   Future<void> play() => _channel.invokeMethod('play');

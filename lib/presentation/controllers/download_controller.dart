@@ -32,12 +32,16 @@ class DownloadController extends ChangeNotifier {
   /// Último error al analizar el enlace, en texto para mostrar.
   String? get error => _error;
 
+  /// Para descartar el resultado de un análisis que ya se reemplazó por otro.
+  int _analysisGeneration = 0;
+
   bool get isDownloading =>
       _progress?.status == DownloadStatus.downloading || _progress?.status == DownloadStatus.processing;
 
   /// Analiza el enlace de YouTube y deja disponibles [info] y sus calidades.
   Future<void> analyze(String url) async {
     final validation = YouTubeUrl.validate(url);
+    final generation = ++_analysisGeneration;
     _isAnalyzing = true;
     _info = null;
     _progress = null;
@@ -50,8 +54,11 @@ class DownloadController extends ChangeNotifier {
     }
 
     try {
-      _info = await _engine.analyzeUrl(validation.cleanUrl!);
+      final info = await _engine.analyzeUrl(validation.cleanUrl!);
+      if (generation != _analysisGeneration) return;
+      _info = info;
     } catch (e) {
+      if (generation != _analysisGeneration) return;
       _error = 'Error al analizar el enlace: $e';
     }
     _isAnalyzing = false;

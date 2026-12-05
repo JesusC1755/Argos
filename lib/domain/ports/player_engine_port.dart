@@ -5,7 +5,15 @@ abstract class IPlayerEngine {
   Stream<PlayerState> get states;
 
   /// Reproduce el video de [url] con la calidad [height] (null = la mayor) desde [start].
-  Future<void> load(String url, {int? height, Duration start = Duration.zero});
+  /// [title], [artist] y [thumbnailUrl] son lo que muestra la notificación de reproducción.
+  Future<void> load(
+    String url, {
+    int? height,
+    Duration start = Duration.zero,
+    String? title,
+    String? artist,
+    String? thumbnailUrl,
+  });
 
   Future<void> play();
 

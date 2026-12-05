@@ -1,8 +1,17 @@
+import 'dart:async';
+
 import 'package:argos/domain/models/channel_info.dart';
+import 'package:argos/domain/models/download_destination.dart';
+import 'package:argos/domain/models/download_progress.dart';
+import 'package:argos/domain/models/media_info.dart';
+import 'package:argos/domain/models/player_state.dart';
+import 'package:argos/domain/models/stream_option.dart';
 import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/watch_entry.dart';
 import 'package:argos/domain/ports/channel_engine_port.dart';
+import 'package:argos/domain/ports/media_engine_port.dart';
+import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
 import 'package:argos/domain/ports/watch_history_store_port.dart';
 
@@ -61,4 +70,78 @@ class FakeChannelEngine implements IChannelEngine {
 
   @override
   Future<SearchPage> more(String token, ChannelInfo channel) async => const SearchPage(items: []);
+}
+
+const hd = StreamOption(label: 'HD (720p)', extension: 'mp4', height: 720);
+const fullHd = StreamOption(label: 'Full HD (1080p)', extension: 'mp4', height: 1080);
+
+MediaInfo mediaInfo(String url, {String title = 'título'}) => MediaInfo(
+      url: url,
+      title: title,
+      uploader: 'canal',
+      thumbnailUrl: 'https://i.ytimg.com/x.jpg',
+      videoOptions: const [fullHd, hd],
+      audioOptions: const [],
+    );
+
+class FakePlayerEngine implements IPlayerEngine {
+  final controller = StreamController<PlayerState>.broadcast(sync: true);
+  final loads = <({String url, int? height, Duration start})>[];
+  final metadata = <({String? title, String? artist, String? thumbnailUrl})>[];
+  var stops = 0;
+
+  @override
+  Stream<PlayerState> get states => controller.stream;
+
+  @override
+  Future<void> load(
+    String url, {
+    int? height,
+    Duration start = Duration.zero,
+    String? title,
+    String? artist,
+    String? thumbnailUrl,
+  }) async {
+    loads.add((url: url, height: height, start: start));
+    metadata.add((title: title, artist: artist, thumbnailUrl: thumbnailUrl));
+  }
+
+  @override
+  Future<void> play() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> seekTo(Duration position) async {}
+
+  @override
+  Future<void> stop() async => stops++;
+}
+
+/// Análisis en memoria; con [gates] un análisis espera a que el test lo complete.
+class FakeMediaEngine implements IMediaEngine {
+  final analyzed = <String>[];
+  final gates = <String, Completer<MediaInfo>>{};
+
+  @override
+  Future<MediaInfo> analyzeUrl(String url) {
+    analyzed.add(url);
+    return gates[url]?.future ?? Future.value(mediaInfo(url));
+  }
+
+  @override
+  Stream<DownloadProgress> download({
+    required String url,
+    required StreamOption option,
+    required DownloadDestination destination,
+    required String title,
+  }) =>
+      const Stream.empty();
+
+  @override
+  Future<Stream<DownloadProgress>?> attachToActiveDownload() async => null;
+
+  @override
+  void cancel() {}
 }

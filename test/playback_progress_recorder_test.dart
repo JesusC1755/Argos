@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:argos/domain/models/player_state.dart';
-import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/presentation/controllers/playback_progress_recorder.dart';
 import 'package:argos/presentation/controllers/player_controller.dart';
 import 'package:argos/presentation/controllers/watch_history_controller.dart';
@@ -11,37 +8,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
 
-class _Engine implements IPlayerEngine {
-  final controller = StreamController<PlayerState>.broadcast(sync: true);
-
-  @override
-  Stream<PlayerState> get states => controller.stream;
-
-  @override
-  Future<void> load(String url, {int? height, Duration start = Duration.zero}) async {}
-
-  @override
-  Future<void> play() async {}
-
-  @override
-  Future<void> pause() async {}
-
-  @override
-  Future<void> seekTo(Duration position) async {}
-
-  @override
-  Future<void> stop() async {}
-}
-
 void main() {
-  late _Engine engine;
+  late FakePlayerEngine engine;
   late PlayerController player;
   late FakeWatchHistoryStore store;
   late WatchHistoryController history;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    engine = _Engine();
+    engine = FakePlayerEngine();
     player = PlayerController(engine: engine);
     store = FakeWatchHistoryStore();
     history = WatchHistoryController(store: store);

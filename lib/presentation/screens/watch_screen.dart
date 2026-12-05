@@ -7,7 +7,6 @@ import '../../domain/models/video_summary.dart';
 import '../../infrastructure/native_player_engine.dart';
 import '../app_services.dart';
 import '../controllers/download_controller.dart';
-import '../controllers/playback_progress_recorder.dart';
 import '../controllers/player_controller.dart';
 import '../navigation.dart';
 import '../widgets/download_sheet.dart';
@@ -27,36 +26,14 @@ class WatchScreen extends StatefulWidget {
 }
 
 class _WatchScreenState extends State<WatchScreen> {
-  late final PlayerController _player = PlayerController(engine: widget.services.player);
-  late final DownloadController _downloads =
-      DownloadController(engine: widget.services.media, folders: widget.services.folders);
-  late final PlaybackProgressRecorder _recorder;
+  AppServices get _services => widget.services;
+  PlayerController get _player => _services.player;
+  DownloadController get _downloads => _services.downloads;
 
   @override
   void initState() {
     super.initState();
-    _recorder = PlaybackProgressRecorder(player: _player, history: widget.services.watchHistory, video: widget.video);
-    _prepare();
-  }
-
-  /// Analiza el video y lo reproduce en la mejor calidad, desde donde se dejó si ya se había visto.
-  Future<void> _prepare() async {
-    final history = widget.services.watchHistory;
-    final resumeAt = history.resumeAt(widget.video.id) ?? Duration.zero;
-    await _downloads.analyze(widget.video.url);
-    final info = _downloads.info;
-    if (!mounted || info == null || info.videoOptions.isEmpty) return;
-    await _player.play(info, info.videoOptions.first, start: resumeAt);
-    history.record(widget.video);
-    await _downloads.restoreActiveDownload();
-  }
-
-  @override
-  void dispose() {
-    _recorder.dispose();
-    _player.dispose();
-    _downloads.dispose();
-    super.dispose();
+    _services.nowPlaying.open(widget.video);
   }
 
   @override
@@ -64,7 +41,7 @@ class _WatchScreenState extends State<WatchScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_player, _downloads]),
+        listenable: Listenable.merge([_services.nowPlaying, _player, _downloads]),
         builder: (context, _) {
           final info = _downloads.info;
           final progress = _downloads.progress;
@@ -72,7 +49,7 @@ class _WatchScreenState extends State<WatchScreen> {
             children: [
               _PlayerArea(player: _player, thumbnailUrl: widget.video.thumbnailUrl),
               _Details(video: widget.video, info: info, onChannelTap: _openChannel),
-              if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _prepare),
+              if (_downloads.error != null) _ErrorText(_downloads.error!, onRetry: _services.nowPlaying.retry),
               if (info != null) _actions(info),
               if (progress != null)
                 DownloadStatusCard(
@@ -90,7 +67,7 @@ class _WatchScreenState extends State<WatchScreen> {
 
   void _openChannel() {
     final channelId = widget.video.channelId;
-    if (channelId != null) openChannel(context, widget.services, channelId);
+    if (channelId != null) openChannel(context, _services, channelId);
   }
 
   Widget _actions(MediaInfo info) {

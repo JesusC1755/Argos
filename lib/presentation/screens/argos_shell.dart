@@ -5,6 +5,7 @@ import '../tabs/feed_tab.dart';
 import '../tabs/history_tab.dart';
 import '../tabs/settings_tab.dart';
 import '../tabs/subscriptions_tab.dart';
+import '../widgets/mini_player.dart';
 
 /// Estructura principal: barra inferior con Inicio, Suscripciones, Historial y Ajustes. Las
 /// pantallas de búsqueda, canal y video se abren encima.
@@ -33,14 +34,20 @@ class _ArgosShellState extends State<ArgosShell> {
           SettingsTab(services: services),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
-          NavigationDestination(icon: Icon(Icons.subscriptions_outlined), selectedIcon: Icon(Icons.subscriptions_rounded), label: 'Suscripciones'),
-          NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historial'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Ajustes'),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MiniPlayer(services: services),
+          NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: (index) => setState(() => _index = index),
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Inicio'),
+              NavigationDestination(icon: Icon(Icons.subscriptions_outlined), selectedIcon: Icon(Icons.subscriptions_rounded), label: 'Suscripciones'),
+              NavigationDestination(icon: Icon(Icons.history_rounded), label: 'Historial'),
+              NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Ajustes'),
+            ],
+          ),
         ],
       ),
     );

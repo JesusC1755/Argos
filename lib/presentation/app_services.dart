@@ -1,6 +1,4 @@
 import '../domain/ports/channel_engine_port.dart';
-import '../domain/ports/media_engine_port.dart';
-import '../domain/ports/player_engine_port.dart';
 import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_channel_engine.dart';
 import '../infrastructure/native_media_engine.dart';
@@ -9,8 +7,11 @@ import '../infrastructure/native_search_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
+import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
+import 'controllers/now_playing_controller.dart';
+import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/subscriptions_controller.dart';
 import 'controllers/watch_history_controller.dart';
@@ -20,8 +21,9 @@ import 'controllers/watch_history_controller.dart';
 class AppServices {
   final ISearchEngine search;
   final IChannelEngine channels;
-  final IMediaEngine media;
-  final IPlayerEngine player;
+  final PlayerController player;
+  final DownloadController downloads;
+  final NowPlayingController nowPlaying;
   final DownloadFoldersController folders;
   final SearchHistoryController searchHistory;
   final WatchHistoryController watchHistory;
@@ -31,8 +33,9 @@ class AppServices {
   AppServices._({
     required this.search,
     required this.channels,
-    required this.media,
     required this.player,
+    required this.downloads,
+    required this.nowPlaying,
     required this.folders,
     required this.searchHistory,
     required this.watchHistory,
@@ -45,14 +48,19 @@ class AppServices {
     final database = await ArgosDatabase.open();
     final channels = NativeChannelEngine();
     final subscriptions = SubscriptionsController(store: SqliteSubscriptionStore(database));
+    final folders = DownloadFoldersController();
+    final watchHistory = WatchHistoryController(store: SqliteWatchHistoryStore(database));
+    final player = PlayerController(engine: NativePlayerEngine());
+    final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
     return AppServices._(
       search: NativeSearchEngine(),
       channels: channels,
-      media: NativeMediaEngine(),
-      player: NativePlayerEngine(),
-      folders: DownloadFoldersController(),
+      player: player,
+      downloads: downloads,
+      nowPlaying: NowPlayingController(player: player, downloads: downloads, history: watchHistory),
+      folders: folders,
       searchHistory: SearchHistoryController(),
-      watchHistory: WatchHistoryController(store: SqliteWatchHistoryStore(database)),
+      watchHistory: watchHistory,
       subscriptions: subscriptions,
       feed: FeedController(engine: channels, subscriptions: subscriptions),
     );

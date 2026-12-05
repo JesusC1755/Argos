@@ -48,10 +48,27 @@ class PlayerController extends ChangeNotifier {
   Future<void> _load(StreamOption quality, Duration start) async {
     _quality = quality;
     notifyListeners();
-    await _engine.load(_info!.url, height: quality.height, start: start);
+    final info = _info!;
+    await _engine.load(
+      info.url,
+      height: quality.height,
+      start: start,
+      title: info.title,
+      artist: info.uploader,
+      thumbnailUrl: info.thumbnailUrl,
+    );
   }
 
-  /// Al cerrar la pantalla del video se detiene la reproducción.
+  /// Detiene la reproducción y olvida el video.
+  Future<void> stop() async {
+    _info = null;
+    _quality = null;
+    _state = const PlayerState();
+    notifyListeners();
+    await _engine.stop();
+  }
+
+  /// Al cerrarse el controlador se detiene la reproducción.
   @override
   void dispose() {
     _engine.stop();
