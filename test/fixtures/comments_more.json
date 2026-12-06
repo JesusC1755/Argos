@@ -1,0 +1,318 @@
+{
+ "onResponseReceivedEndpoints": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "UgxxMyVnhDPNrtIXujp4AaABAg",
+         "commentSurfaceKey": "Eh1VZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "Ugy2XZSLtlNwix8Wlt54AaABAg",
+         "commentSurfaceKey": "Eh1VZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "UgwZCKudcnx5ryQ0-Vt4AaABAg",
+         "commentSurfaceKey": "Eh1VZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "continuationItemRenderer": {
+       "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+       "continuationEndpoint": {
+        "commandMetadata": {
+         "webCommandMetadata": {
+          "sendPost": true,
+          "apiUrl": "/youtubei/v1/next"
+         }
+        },
+        "continuationCommand": {
+         "token": "TOKEN_COMENTARIOS_3",
+         "request": "CONTINUATION_REQUEST_TYPE_WATCH_NEXT"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "frameworkUpdates": {
+  "entityBatchUpdate": {
+   "mutations": [
+    {
+     "entityKey": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "UgxxMyVnhDPNrtIXujp4AaABAg",
+        "content": {
+         "content": ""
+        },
+        "publishedTime": "hace 9 horas",
+        "replyLevel": 0,
+        "authorButtonA11y": "@OrenandPinkiFan_Playz2",
+        "toolbarStateKey": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3h4TXlWbmhEUE5ydElYdWpwNEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCz6d2G-N6J0ksoJ26cWMyyw",
+        "displayName": "@OrenandPinkiFan_Playz2",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/qcqbTcmcmV7pb212TxPVZQODw0T1kpzKPZnKssSXPaSe9Z01xmhBdcfhn1Bt3SCHyOZRgepZ5g=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@OrenandPinkiFan_Playz2",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCz6d2G-N6J0ksoJ26cWMyyw",
+           "canonicalBaseUrl": "/@OrenandPinkiFan_Playz2"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "19",
+        "likeCountNotliked": "18",
+        "replyCount": "",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 18 personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "18 Me gusta",
+        "replyCountA11y": "0 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    },
+    {
+     "entityKey": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "Ugy2XZSLtlNwix8Wlt54AaABAg",
+        "content": {
+         "content": "I just got rick rolled by scanning someone’s hairline"
+        },
+        "publishedTime": "hace 7 años",
+        "replyLevel": 0,
+        "authorButtonA11y": "@mattarocket4261",
+        "toolbarStateKey": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3kyWFpTTHRsTndpeDhXbHQ1NEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCRsWG1NsZEOJ5sbTM5j0iDA",
+        "displayName": "@mattarocket4261",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/ytc/AIdro_ne5ha5Bj1sFnrEfctdBJgpcWmbNP9rCMw8Ls2HhuRptw=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@mattarocket4261",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCRsWG1NsZEOJ5sbTM5j0iDA",
+           "canonicalBaseUrl": "/@mattarocket4261"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "85 K",
+        "likeCountNotliked": "85 K",
+        "replyCount": "485",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 85 K personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "85 K Me gusta",
+        "replyCountA11y": "485 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    },
+    {
+     "entityKey": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "UgwZCKudcnx5ryQ0-Vt4AaABAg",
+        "content": {
+         "content": "You got rickrolled 🎉",
+         "attachmentRuns": [
+          {
+           "startIndex": 19,
+           "length": 2,
+           "element": {
+            "type": {
+             "imageType": {
+              "image": {
+               "sources": [
+                {
+                 "url": "https://www.youtube.com/s/gaming/emoji/7ff574f2/emoji_u1f389.png",
+                 "width": 16,
+                 "height": 16
+                }
+               ]
+              },
+              "playbackState": "IMAGE_PLAYBACK_STATE_STOPPED"
+             }
+            },
+            "properties": {
+             "layoutProperties": {
+              "height": {
+               "value": 16,
+               "unit": "DIMENSION_UNIT_POINT"
+              },
+              "width": {
+               "value": 16,
+               "unit": "DIMENSION_UNIT_POINT"
+              },
+              "margin": {
+               "left": {
+                "value": 2,
+                "unit": "DIMENSION_UNIT_POINT"
+               },
+               "right": {
+                "value": 2,
+                "unit": "DIMENSION_UNIT_POINT"
+               }
+              }
+             },
+             "accessibilityProperties": {
+              "label": "🎉"
+             }
+            }
+           },
+           "alignment": "ALIGNMENT_VERTICAL_CENTER"
+          }
+         ]
+        },
+        "publishedTime": "hace 8 días",
+        "replyLevel": 0,
+        "authorButtonA11y": "@A_Normal_Dude_1ndeedAay",
+        "toolbarStateKey": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3daQ0t1ZGNueDVyeVEwLVZ0NEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCaR8HdDJxPyZExn5-2sj6gQ",
+        "displayName": "@A_Normal_Dude_1ndeedAay",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/d0QHhI5KFH87YTlBgS8PuHzH7pFsqn-70Vu9EZaMkRjX4CZDbWFJn0bb5cEE4HeCgIOothzV=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@A_Normal_Dude_1ndeedAay",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCaR8HdDJxPyZExn5-2sj6gQ",
+           "canonicalBaseUrl": "/@A_Normal_Dude_1ndeedAay"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "120",
+        "likeCountNotliked": "119",
+        "replyCount": "8",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 119 personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "119 Me gusta",
+        "replyCountA11y": "8 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

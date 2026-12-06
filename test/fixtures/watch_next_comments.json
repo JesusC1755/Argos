@@ -1,0 +1,74 @@
+{
+ "contents": {
+  "twoColumnWatchNextResults": {
+   "results": {
+    "results": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "continuationItemRenderer": {
+           "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+           "continuationEndpoint": {
+            "commandMetadata": {
+             "webCommandMetadata": {
+              "sendPost": true,
+              "apiUrl": "/youtubei/v1/next"
+             }
+            },
+            "continuationCommand": {
+             "token": "TOKEN_COMENTARIOS_1",
+             "request": "CONTINUATION_REQUEST_TYPE_WATCH_NEXT"
+            }
+           }
+          }
+         }
+        ],
+        "header": {
+         "commentsHeaderRenderer": {
+          "countText": {
+           "runs": [
+            {
+             "text": "Comentarios"
+            }
+           ]
+          },
+          "screenReaderOnly": true
+         }
+        },
+        "sectionIdentifier": "comment-item-section",
+        "targetId": "comments-section"
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "engagementPanels": [
+  {
+   "engagementPanelSectionListRenderer": {
+    "panelIdentifier": "engagement-panel-comments-section",
+    "header": {
+     "engagementPanelTitleHeaderRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "Comentarios"
+        }
+       ]
+      },
+      "contextualInfo": {
+       "runs": [
+        {
+         "text": "2,4 M"
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}

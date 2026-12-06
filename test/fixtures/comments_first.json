@@ -1,0 +1,290 @@
+{
+ "onResponseReceivedEndpoints": [
+  {
+   "reloadContinuationItemsCommand": {
+    "continuationItems": [
+     {
+      "commentsHeaderRenderer": {
+       "countText": {
+        "runs": [
+         {
+          "text": "2.463.137"
+         },
+         {
+          "text": " comentarios"
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reloadContinuationItemsCommand": {
+    "continuationItems": [
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "UgwPwTibxdgqCHZxktd4AaABAg",
+         "commentSurfaceKey": "Eh1VZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "Ugxzbv_ZeZXNRcfwsSF4AaABAg",
+         "commentSurfaceKey": "Eh1VZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "commentThreadRenderer": {
+       "renderingPriority": "RENDERING_PRIORITY_UNKNOWN",
+       "isModeratedElqComment": false,
+       "commentViewModel": {
+        "commentViewModel": {
+         "commentKey": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyAoKAE%3D",
+         "sharedKey": "EgAgKygB",
+         "toolbarStateKey": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyAsKAE%3D",
+         "toolbarSurfaceKey": "Eh1VZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZy8xMiBGKAE%3D",
+         "commentId": "UgzKYksqeQ5gA3t0g0F4AaABAg",
+         "commentSurfaceKey": "Eh1VZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZy8xMiBPKAE%3D",
+         "sharedSurfaceKey": "EhVWSUVXSU5HX0NPTlRFWFRfV0FUQ0gg9AIoAQ%3D%3D",
+         "inlineRepliesKey": "empty_inline_replies"
+        }
+       }
+      }
+     },
+     {
+      "continuationItemRenderer": {
+       "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+       "continuationEndpoint": {
+        "commandMetadata": {
+         "webCommandMetadata": {
+          "sendPost": true,
+          "apiUrl": "/youtubei/v1/next"
+         }
+        },
+        "continuationCommand": {
+         "token": "TOKEN_COMENTARIOS_2",
+         "request": "CONTINUATION_REQUEST_TYPE_WATCH_NEXT"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "frameworkUpdates": {
+  "entityBatchUpdate": {
+   "mutations": [
+    {
+     "entityKey": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "UgwPwTibxdgqCHZxktd4AaABAg",
+        "content": {
+         "content": "My algebra teacher said that this was a link to the test answers"
+        },
+        "publishedTime": "hace 7 años",
+        "replyLevel": 0,
+        "authorButtonA11y": "@bdr8823",
+        "toolbarStateKey": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3dQd1RpYnhkZ3FDSFp4a3RkNEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCdi6tGxvFvTRGe-7dAn7m7w",
+        "displayName": "@bdr8823",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/ytc/AIdro_kcDoQJUNDkDzTrA5kaF5ADVujN-6UcDjMP2Kydtw=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@bdr8823",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCdi6tGxvFvTRGe-7dAn7m7w",
+           "canonicalBaseUrl": "/@bdr8823"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "74 K",
+        "likeCountNotliked": "74 K",
+        "replyCount": "746",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 74 K personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "74 K Me gusta",
+        "replyCountA11y": "746 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    },
+    {
+     "entityKey": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "Ugxzbv_ZeZXNRcfwsSF4AaABAg",
+        "content": {
+         "content": "Is everyone going to ignore the fact that Rick Astley looks like a twelve year old boy but has a uniquely deep voice?"
+        },
+        "publishedTime": "hace 7 años",
+        "replyLevel": 0,
+        "authorButtonA11y": "@candycake9531",
+        "toolbarStateKey": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3h6YnZfWmVaWE5SY2Z3c1NGNEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCNLgzvqrGzFi5SEAbVkFchg",
+        "displayName": "@candycake9531",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/ytc/AIdro_mEO82VrM8XtyGrBUkJgbAYgpAmDpUZixd1QvK9kyA=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@candycake9531",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCNLgzvqrGzFi5SEAbVkFchg",
+           "canonicalBaseUrl": "/@candycake9531"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "294 K",
+        "likeCountNotliked": "294 K",
+        "replyCount": "744",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 294 K personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "294 K Me gusta",
+        "replyCountA11y": "744 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    },
+    {
+     "entityKey": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyAoKAE%3D",
+     "type": "ENTITY_MUTATION_TYPE_REPLACE",
+     "payload": {
+      "commentEntityPayload": {
+       "key": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyAoKAE%3D",
+       "properties": {
+        "commentId": "UgzKYksqeQ5gA3t0g0F4AaABAg",
+        "content": {
+         "content": "I Rick rolled my entire French class because we had to study a city in France and make a quiz about it as well as a presentation, I decided to make a Kahoot quiz because it’s very easy. I put a link in to this saying it’s the kahoot link. The teacher needless to say got very very mad. As well as my classmates asking who rick rolls in 2019"
+        },
+        "publishedTime": "hace 7 años (editado)",
+        "replyLevel": 0,
+        "authorButtonA11y": "@grustache4569",
+        "toolbarStateKey": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyAsKAE%3D",
+        "translateButtonEntityKey": "EhpVZ3pLWWtzcWVRNWdBM3QwZzBGNEFhQUJBZyD_ASgB"
+       },
+       "author": {
+        "channelId": "UCKrzgYonJnMd0Dk7zQXjYXw",
+        "displayName": "@grustache4569",
+        "avatarThumbnailUrl": "https://yt3.ggpht.com/ytc/AIdro_kDD-FhIbth2qcBbI9VGxR41dJa0kE3kN9iVlGzNgRU_g=s88-c-k-c0x00ffffff-no-rj",
+        "isVerified": false,
+        "isCurrentUser": false,
+        "isCreator": false,
+        "channelCommand": {
+         "innertubeCommand": {
+          "commandMetadata": {
+           "webCommandMetadata": {
+            "url": "/@grustache4569",
+            "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+            "rootVe": 3611,
+            "apiUrl": "/youtubei/v1/browse"
+           }
+          },
+          "browseEndpoint": {
+           "browseId": "UCKrzgYonJnMd0Dk7zQXjYXw",
+           "canonicalBaseUrl": "/@grustache4569"
+          }
+         }
+        },
+        "isArtist": false
+       },
+       "toolbar": {
+        "likeCountLiked": "110 K",
+        "likeCountNotliked": "110 K",
+        "replyCount": "760",
+        "likeButtonA11y": "Indica que te gusta este comentario junto con otras 110 K personas",
+        "engagementToolbarStyle": {
+         "value": "ENGAGEMENT_TOOLBAR_STYLE_VALUE_DEFAULT"
+        },
+        "likeCountA11y": "110 K Me gusta",
+        "replyCountA11y": "760 respuestas",
+        "likeInactiveTooltip": "Me gusta",
+        "likeActiveTooltip": "Ya no me gusta",
+        "dislikeInactiveTooltip": "No me gusta",
+        "dislikeActiveTooltip": "Quitar No me gusta",
+        "heartActiveTooltip": "@RickAstleyYT lo ha marcado con un ❤"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

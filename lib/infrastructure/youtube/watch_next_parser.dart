@@ -18,7 +18,27 @@ class WatchNextParser {
       related: _videos(column),
       relatedToken: YouTubeJson.nextToken(column),
       description: DescriptionParser.parse(json),
+      commentsToken: _commentsToken(json),
+      commentsCountText: _commentsCount(json),
     );
+  }
+
+  /// El token de la sección de comentarios; null si el video no tiene (comentarios desactivados).
+  static String? _commentsToken(Map<String, dynamic> json) {
+    for (final section in YouTubeJson.collect(json, 'itemSectionRenderer')) {
+      if (section['sectionIdentifier'] == 'comment-item-section') return YouTubeJson.nextToken(section);
+    }
+    return null;
+  }
+
+  /// El contador de comentarios que YouTube pone en la cabecera del panel de comentarios.
+  static String? _commentsCount(Map<String, dynamic> json) {
+    for (final panel in YouTubeJson.collect(json, 'engagementPanelSectionListRenderer')) {
+      if (panel['panelIdentifier'] != 'engagement-panel-comments-section') continue;
+      return YouTubeJson.plainText(
+          YouTubeJson.at(panel, ['header', 'engagementPanelTitleHeaderRenderer', 'contextualInfo']));
+    }
+    return null;
   }
 
   /// Una página siguiente de recomendados, la respuesta de `next` con un token de continuación.

@@ -131,6 +131,42 @@ void main() {
     });
   });
 
+  group('comentarios', () {
+    /// La respuesta con el dueño del video añadido a la sección y al panel de comentarios reales.
+    Map<String, dynamic> response() {
+      final json = jsonDecode(
+              File('test/fixtures/watch_next_comments.json').readAsStringSync())
+          as Map<String, dynamic>;
+      final contents = ((json['contents'] as Map)['twoColumnWatchNextResults']
+          as Map)['results']['results']['contents'] as List;
+      contents.addAll(_response()['contents']['twoColumnWatchNextResults']
+          ['results']['results']['contents'] as List);
+      return json;
+    }
+
+    test('lee el token de los comentarios y su contador', () {
+      final details = WatchNextParser.parse(response())!;
+      expect(details.commentsToken, 'TOKEN_COMENTARIOS_1');
+      expect(details.commentsCountText, '2,4 M');
+    });
+
+    test('un video sin sección de comentarios no tiene token ni contador', () {
+      final details = WatchNextParser.parse(_response())!;
+      expect(details.commentsToken, isNull);
+      expect(details.commentsCountText, isNull);
+    });
+
+    test('con los comentarios desactivados no hay token', () {
+      final json = response();
+      final contents = ((json['contents'] as Map)['twoColumnWatchNextResults']
+          as Map)['results']['results']['contents'] as List;
+      (contents.first['itemSectionRenderer'] as Map)['contents'] = [
+        {'messageRenderer': {}},
+      ];
+      expect(WatchNextParser.parse(json)!.commentsToken, isNull);
+    });
+  });
+
   group('más recomendados', () {
     Map<String, dynamic> moreResponse() =>
         jsonDecode(File('test/fixtures/watch_next_more.json').readAsStringSync()) as Map<String, dynamic>;

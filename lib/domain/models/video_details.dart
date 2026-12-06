@@ -14,5 +14,18 @@ class VideoDetails {
   /// Null si el video no tiene descripción.
   final VideoDescription? description;
 
-  const VideoDetails({required this.channel, this.related = const [], this.relatedToken, this.description});
+  /// Token con el que pedir los comentarios; null si el video no los tiene.
+  final String? commentsToken;
+
+  /// Cuántos comentarios tiene, abreviado como lo muestra YouTube («2,4 M»).
+  final String? commentsCountText;
+
+  const VideoDetails({
+    required this.channel,
+    this.related = const [],
+    this.relatedToken,
+    this.description,
+    this.commentsToken,
+    this.commentsCountText,
+  });
 }
