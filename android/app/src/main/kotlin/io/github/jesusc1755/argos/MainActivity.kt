@@ -26,6 +26,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 
 private const val TAG = "Argos"
 
@@ -64,8 +67,13 @@ class MainActivity : FlutterActivity() {
     private val SHARE_CHANNEL = "io.github.jesusc1755.argos/share"
     private val LINKS_CHANNEL = "io.github.jesusc1755.argos/links"
 
+    private val FILE_CHANNEL = "io.github.jesusc1755/argos/file_picker"
+
     private val PICK_FOLDER_REQUEST_CODE = 8844
     private var pendingFolderResult: MethodChannel.Result? = null
+    private val PICK_FILE_REQUEST_CODE = 8845
+    private val MAX_PICKED_TEXT_BYTES = 5 * 1024 * 1024
+    private var pendingFileResult: MethodChannel.Result? = null
     private val appPermissions = AppPermissions(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -91,6 +99,14 @@ class MainActivity : FlutterActivity() {
                     MediaExporter.releaseUnusedTreePermissions(applicationContext, keep)
                     result.success(null)
                 }
+                else -> result.notImplemented()
+            }
+        }
+
+        // 1b. Selector de archivos de texto (suscripciones de Takeout)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FILE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "pickText" -> pickText(result)
                 else -> result.notImplemented()
             }
         }
@@ -529,6 +545,57 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** Selector de archivos del sistema; devuelve el texto del elegido, o null si se cancela. */
+    private fun pickText(result: MethodChannel.Result) {
+        if (pendingFileResult != null) {
+            result.error("ALREADY_ACTIVE", "Un selector ya está activo", null)
+            return
+        }
+        pendingFileResult = result
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                // Los exploradores dan al CSV tipos distintos; se deja elegir cualquiera y Dart lo valida.
+                type = "*/*"
+            }
+            startActivityForResult(intent, PICK_FILE_REQUEST_CODE)
+        } catch (e: Exception) {
+            pendingFileResult?.error("INTENT_ERROR", e.message, null)
+            pendingFileResult = null
+        }
+    }
+
+    private fun readLimitedText(input: InputStream): String {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8192)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            if (out.size() > MAX_PICKED_TEXT_BYTES) throw IOException("El archivo es demasiado grande")
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    private fun deliverPickedText(uri: Uri?) {
+        val result = pendingFileResult ?: return
+        pendingFileResult = null
+        if (uri == null) {
+            result.success(null)
+            return
+        }
+        // Se lee fuera del hilo principal; un archivo enorme no puede ser el CSV de suscripciones.
+        engineScope.launch {
+            try {
+                val text = contentResolver.openInputStream(uri)?.use(::readLimitedText)
+                    ?: throw IOException("No se pudo abrir el archivo")
+                withContext(Dispatchers.Main) { result.success(text) }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { result.error("READ_ERROR", e.message, null) }
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         appPermissions.onRequestPermissionsResult(requestCode, grantResults)
@@ -536,6 +603,10 @@ class MainActivity : FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == PICK_FILE_REQUEST_CODE) {
+            deliverPickedText(if (resultCode == Activity.RESULT_OK) data?.data else null)
+            return
+        }
         if (requestCode != PICK_FOLDER_REQUEST_CODE) return
 
         val uri: Uri? = if (resultCode == Activity.RESULT_OK) data?.data else null
