@@ -62,6 +62,7 @@ class MainActivity : FlutterActivity() {
 
     private val PERMISSIONS_CHANNEL = "io.github.jesusc1755.argos/permissions"
     private val SHARE_CHANNEL = "io.github.jesusc1755.argos/share"
+    private val LINKS_CHANNEL = "io.github.jesusc1755.argos/links"
 
     private val PICK_FOLDER_REQUEST_CODE = 8844
     private var pendingFolderResult: MethodChannel.Result? = null
@@ -134,6 +135,7 @@ class MainActivity : FlutterActivity() {
         configurePlayer(flutterEngine)
         configurePictureInPicture(flutterEngine)
         configureShare(flutterEngine)
+        configureLinks(flutterEngine)
         configureUpdater(flutterEngine)
 
         // 5. Canal del motor: análisis y descarga de YouTube
@@ -264,6 +266,28 @@ class MainActivity : FlutterActivity() {
                 }
             }
         )
+    }
+
+    /** Abrir enlaces web fuera de la app (la descripción de un video los trae). Solo http y https. */
+    private fun configureLinks(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LINKS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "open" -> {
+                    val uri = call.argument<String>("url")?.let { Uri.parse(it) }
+                    if (uri == null || (uri.scheme != "http" && uri.scheme != "https")) {
+                        result.success(false)
+                    } else {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            result.success(true)
+                        } catch (e: ActivityNotFoundException) {
+                            result.success(false)
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     /** Compartir: Flutter dibuja el menú con [ShareTargets.list] y aquí se envía el texto a la app elegida. */
