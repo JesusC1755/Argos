@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../domain/ports/channel_engine_port.dart';
 import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_app_updater.dart';
@@ -6,6 +8,7 @@ import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
 import '../infrastructure/native_player_engine.dart';
 import '../infrastructure/native_search_engine.dart';
+import '../infrastructure/native_share.dart';
 import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
@@ -21,6 +24,7 @@ import 'controllers/pip_controller.dart';
 import 'controllers/playback_queue_controller.dart';
 import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
+import 'controllers/share_controller.dart';
 import 'controllers/subscriptions_controller.dart';
 import 'controllers/update_controller.dart';
 import 'controllers/video_details_controller.dart';
@@ -31,6 +35,7 @@ import 'controllers/watch_history_controller.dart';
 class AppServices {
   final ISearchEngine search;
   final IChannelEngine channels;
+  final ShareController share;
   final PlayerController player;
   final DownloadController downloads;
   final NowPlayingController nowPlaying;
@@ -49,6 +54,7 @@ class AppServices {
   AppServices._({
     required this.search,
     required this.channels,
+    required this.share,
     required this.player,
     required this.downloads,
     required this.nowPlaying,
@@ -80,6 +86,7 @@ class AppServices {
     return AppServices._(
       search: NativeSearchEngine(),
       channels: channels,
+      share: ShareController(engine: NativeShare()),
       player: player,
       downloads: downloads,
       nowPlaying: nowPlaying,
@@ -99,7 +106,13 @@ class AppServices {
 
   /// Lee del teléfono carpetas, historiales suscripciones y lo último visto de cada canal. Al cargar las suscripciones, el
   /// feed pide solo los videos de sus canales. También busca en segundo plano una versión nueva.
-  Future<void> load() => Future.wait([
+  Future<void> load() {
+    // La lista de apps para compartir tarda; se lee por detrás y no retrasa el arranque.
+    unawaited(share.refresh());
+    return _loadStored();
+  }
+
+  Future<void> _loadStored() => Future.wait([
         fullscreen.reset(),
         folders.load(),
         searchHistory.load(),
