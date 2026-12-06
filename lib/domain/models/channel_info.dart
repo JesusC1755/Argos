@@ -12,7 +12,17 @@ class ChannelInfo {
   /// Texto de YouTube ya localizado, p. ej. `4,78 M de suscriptores`.
   final String? subscribersText;
 
-  const ChannelInfo({required this.id, required this.name, this.avatarUrl, this.handle, this.subscribersText});
+  /// Cuántos videos tiene, p. ej. `236 vídeos`; solo lo traen algunas fuentes y no se guarda.
+  final String? videoCountText;
+
+  const ChannelInfo({
+    required this.id,
+    required this.name,
+    this.avatarUrl,
+    this.handle,
+    this.subscribersText,
+    this.videoCountText,
+  });
 }
 
 /// Primera respuesta de un canal: su cabecera y la primera página de videos.
