@@ -76,7 +76,7 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip, _services.updates]),
+        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip, _services.queue, _services.updates]),
         builder: (context, _) => ListView(
           children: [
             const _SectionTitle('Carpetas de descarga'),
@@ -88,6 +88,12 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
             for (final entry in _permissions.entries)
               if (entry.value != PermissionState.notRequired) _permissionTile(entry.key, entry.value),
             const _SectionTitle('Reproducción'),
+            SwitchListTile(
+              title: const Text('Reproducir el siguiente automáticamente'),
+              subtitle: const Text('Al terminar un video pasa al siguiente recomendado'),
+              value: _services.queue.autoplay,
+              onChanged: _services.queue.setAutoplay,
+            ),
             ListTile(
               title: const Text('Al salir de la app con un video'),
               subtitle: Padding(
