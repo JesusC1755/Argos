@@ -1,15 +1,18 @@
 import '../../domain/models/channel_info.dart';
 import '../../domain/models/video_details.dart';
 import '../../domain/models/video_summary.dart';
+import 'description_parser.dart';
 import 'lockup_video.dart';
 import 'youtube_json.dart';
 
-/// Convierte la respuesta de `YouTubeWeb.watchNext` en los datos del video: su canal y los videos relacionados.
+/// Convierte la respuesta de `YouTubeWeb.watchNext` en los datos del video: su canal, su descripción y los videos relacionados.
 class WatchNextParser {
   /// Null si la respuesta no trae el canal.
   static VideoDetails? parse(Map<String, dynamic> json) {
     final channel = _channel(_owner(json));
-    return channel == null ? null : VideoDetails(channel: channel, related: _related(json));
+    return channel == null
+        ? null
+        : VideoDetails(channel: channel, related: _related(json), description: DescriptionParser.parse(json));
   }
 
   /// Los videos de la columna de recomendados. Se descartan los directos, estrenos y todo lo que
