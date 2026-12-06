@@ -28,6 +28,12 @@ abstract class PagedVideosController extends ChangeNotifier {
   @protected
   Future<SearchPage> fetchMore(String token);
 
+  /// Se llama con la primera página cuando llega, antes de avisar a quien escucha; las clases que
+  /// guardan algo más que los videos (el canal destacado de una búsqueda) lo recogen aquí. No se
+  /// llama si la respuesta ya quedó obsoleta por otra carga.
+  @protected
+  void onFirstPage(SearchPage page) {}
+
   /// Empieza de cero: vacía la lista y carga la primera página con [request]. [failure] encabeza
   /// el mensaje si falla.
   @protected
@@ -45,6 +51,7 @@ abstract class PagedVideosController extends ChangeNotifier {
       if (generation != _generation) return;
       _items = page.items;
       _nextToken = page.nextToken;
+      onFirstPage(page);
     } catch (e, st) {
       if (generation != _generation) return;
       talker.error(failure, e, st);

@@ -18,7 +18,7 @@ class SearchResultsScreen extends StatefulWidget {
 }
 
 class _SearchResultsScreenState extends State<SearchResultsScreen> {
-  late final SearchResultsController _results = SearchResultsController(engine: widget.services.search)
+  late final SearchResultsController _results = SearchResultsController(engine: widget.services.search, channels: widget.services.channels)
     ..search(widget.query);
   late final TextEditingController _query = TextEditingController(text: widget.query);
 
