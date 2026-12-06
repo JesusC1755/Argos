@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+
+import '../app_services.dart';
+import '../navigation.dart';
+import 'related_filter_bar.dart';
+import 'video_tile.dart';
+
+/// Los videos relacionados como piezas de un `CustomScrollView`: los chips de filtro (si hay más
+/// de una opción), la lista y el pie con la carga o el error de "cargar más".
+List<Widget> relatedVideoSlivers(AppServices services) {
+  final related = services.related;
+  final videos = related.visibleItems;
+  final filters = related.availableFilters;
+  return [
+    if (filters.length > 1)
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 12),
+          child: RelatedFilterBar(
+            filters: filters,
+            selected: related.filter,
+            channelName: related.channelName,
+            onSelected: related.select,
+          ),
+        ),
+      ),
+    SliverList.builder(
+      itemCount: videos.length,
+      itemBuilder: (context, index) {
+        final video = videos[index];
+        return VideoTile(
+          video: video,
+          progress: services.watchHistory.progressOf(video.id),
+          onTap: () => openVideo(services, video),
+        );
+      },
+    ),
+    SliverToBoxAdapter(child: _RelatedFooter(services)),
+  ];
+}
+
+class _RelatedFooter extends StatelessWidget {
+  final AppServices services;
+
+  const _RelatedFooter(this.services);
+
+  @override
+  Widget build(BuildContext context) {
+    final related = services.related;
+    if (related.isLoadingMore) {
+      return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+    }
+    final error = related.error;
+    if (error == null) return const SizedBox(height: 24);
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Text(error, textAlign: TextAlign.center),
+          TextButton(onPressed: related.loadMore, child: const Text('Reintentar')),
+        ],
+      ),
+    );
+  }
+}

@@ -8,12 +8,14 @@ import 'download_sheet.dart';
 import 'description_sheet.dart';
 import 'download_status_card.dart';
 import 'quality_sheet.dart';
+import 'related_videos_slivers.dart';
 import 'share_sheet.dart';
 import 'video_title_header.dart';
 
 /// Lo que va debajo del video cuando se ve en grande: título, canal con su botón
-/// Suscribirse, calidad, botón de descarga y su progreso. [bottomPadding] deja libre el hueco de los botones del sistema.
-class WatchPage extends StatelessWidget {
+/// Suscribirse, calidad, botón de descarga y su progreso, y debajo los videos relacionados, que
+/// cargan más al llegar al final. [bottomPadding] deja libre el hueco de los botones del sistema.
+class WatchPage extends StatefulWidget {
   final AppServices services;
   final VideoSummary video;
   final ValueChanged<String> onOpenChannel;
@@ -28,29 +30,80 @@ class WatchPage extends StatelessWidget {
   });
 
   @override
+  State<WatchPage> createState() => _WatchPageState();
+}
+
+class _WatchPageState extends State<WatchPage> {
+  /// Se piden más relacionados al quedar menos que esto por recorrer.
+  static const double _loadMoreDistance = 600;
+
+  final ScrollController _scroll = ScrollController();
+
+  AppServices get services => widget.services;
+  VideoSummary get video => widget.video;
+  ValueChanged<String> get onOpenChannel => widget.onOpenChannel;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (_scroll.position.extentAfter < _loadMoreDistance) services.related.loadMore();
+    });
+  }
+
+  /// Al pasar a otro video se vuelve arriba, donde está su título.
+  @override
+  void didUpdateWidget(WatchPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.video.id != video.id && _scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final player = services.player;
     final downloads = services.downloads;
     return ListenableBuilder(
-      listenable: Listenable.merge([player, downloads, services.videoDetails, services.subscriptions]),
+      listenable: Listenable.merge([
+        player,
+        downloads,
+        services.videoDetails,
+        services.subscriptions,
+        services.related,
+        services.watchHistory,
+      ]),
       builder: (context, _) {
         final info = downloads.info;
         final progress = downloads.progress;
-        return ListView(
-          padding: EdgeInsets.only(bottom: bottomPadding),
-          children: [
-            if (player.state.error != null) _PlaybackError(player.state.error!),
-            _title(context, info),
-            _channel(),
-            if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
-            _actions(context, info),
-            if (progress != null)
-              DownloadStatusCard(
-                progress: progress,
-                onCancel: downloads.cancel,
-                onOpenFolder: downloads.openFolder,
-                onRetry: downloads.retry,
+        return CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (player.state.error != null) _PlaybackError(player.state.error!),
+                  _title(context, info),
+                  _channel(),
+                  if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
+                  _actions(context, info),
+                  if (progress != null)
+                    DownloadStatusCard(
+                      progress: progress,
+                      onCancel: downloads.cancel,
+                      onOpenFolder: downloads.openFolder,
+                      onRetry: downloads.retry,
+                    ),
+                ],
               ),
+            ),
+            ...relatedVideoSlivers(services),
+            SliverToBoxAdapter(child: SizedBox(height: widget.bottomPadding)),
           ],
         );
       },
