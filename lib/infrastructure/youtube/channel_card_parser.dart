@@ -75,7 +75,7 @@ class ChannelCardParser {
   /// Reparte los textos sueltos por su contenido, porque su campo no es de fiar: `@handle`,
   /// «… suscriptores» y «… vídeos». Los espacios de no separación que usa YouTube pasan a normales.
   static ChannelInfo _build({required String id, required String name, required String? avatarUrl, required List<String> rawTexts}) {
-    final texts = [for (final text in rawTexts) text.replaceAll(RegExp('[\u00a0\u202f]'), ' ').trim()];
+    final texts = rawTexts.map(YouTubeJson.plain).toList();
     String? firstWhere(bool Function(String) test) => texts.where(test).firstOrNull;
     return ChannelInfo(
       id: id,

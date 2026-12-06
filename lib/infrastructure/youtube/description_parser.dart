@@ -49,8 +49,8 @@ class DescriptionParser {
           ? item['factoidRenderer'] ?? YouTubeJson.at(item, ['viewCountFactoidRenderer', 'factoid', 'factoidRenderer'])
           : null;
       if (renderer is! Map) continue;
-      final value = YouTubeJson.text(renderer['value'])?.replaceAll('\u00a0', ' ');
-      final label = YouTubeJson.text(renderer['label'])?.replaceAll('\u00a0', ' ');
+      final value = YouTubeJson.plainText(renderer['value']);
+      final label = YouTubeJson.plainText(renderer['label']);
       if (value == null || label == null || value.isEmpty || label.isEmpty) continue;
       final isDate = renderer['position'] == 'FACTOID_POSITION_LAST';
       final yearFirst = isDate && RegExp(r'^\d{4}$').hasMatch(value);

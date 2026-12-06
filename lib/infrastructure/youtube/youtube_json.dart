@@ -33,6 +33,16 @@ class YouTubeJson {
     return null;
   }
 
+  /// [text] con los espacios de no separación que usa YouTube («74 K», «4,5 M») cambiados por
+  /// espacios normales y sin espacios en los extremos.
+  static String plain(String text) => text.replaceAll(RegExp('[\u00a0\u202f]'), ' ').trim();
+
+  /// Como [text], pero ya con [plain] aplicado.
+  static String? plainText(Object? field) => switch (text(field)) {
+        final String value => plain(value),
+        _ => null,
+      };
+
   /// Duración de un texto `3:18` o `1:02:03`; null si no tiene ese formato.
   static Duration? parseDuration(String? text) {
     if (text == null) return null;

@@ -1,16 +1,13 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
-
 import '../domain/models/channel_info.dart';
 import '../domain/models/search_page.dart';
 import '../domain/ports/channel_engine_port.dart';
+import 'engine_channel.dart';
 import 'youtube/channel_parser.dart';
 
 /// Videos de un canal: la petición la hace el lado nativo (`YouTubeWeb.kt`) y aquí se interpreta.
 class NativeChannelEngine implements IChannelEngine {
-  static const MethodChannel _channel = MethodChannel('io.github.jesusc1755.argos/engine');
-
   @override
   Future<ChannelPage> videos(String channelId) async {
     final json = await _request('channelVideos', {'channelId': channelId});
@@ -26,7 +23,7 @@ class NativeChannelEngine implements IChannelEngine {
   }
 
   Future<Map<String, dynamic>> _request(String method, Map<String, String> arguments) async {
-    final json = await _channel.invokeMethod<String>(method, arguments);
+    final json = await engineChannel.invokeMethod<String>(method, arguments);
     return jsonDecode(json ?? '{}') as Map<String, dynamic>;
   }
 }

@@ -26,4 +26,21 @@ void main() {
     expect(YouTubeJson.text({'runs': [{'text': 'a'}, {'text': 'b'}]}), 'ab');
     expect(YouTubeJson.text('x'), isNull);
   });
+
+  test('plain cambia los espacios de no separación y recorta', () {
+    expect(YouTubeJson.plain('74\u00a0K'), '74 K');
+    expect(YouTubeJson.plain(' 4,5\u202fM '), '4,5 M');
+  });
+
+  test('plainText lee el campo con plain aplicado, o null si no es texto', () {
+    expect(YouTubeJson.plainText({'simpleText': '2,4\u00a0M'}), '2,4 M');
+    expect(
+        YouTubeJson.plainText({
+          'runs': [
+            {'text': '19\u00a0M'}
+          ]
+        }),
+        '19 M');
+    expect(YouTubeJson.plainText(null), isNull);
+  });
 }
