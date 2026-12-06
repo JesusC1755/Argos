@@ -4,8 +4,12 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/channel_info.dart';
 
 /// Fila horizontal con el avatar y el nombre de cada canal suscrito. Un punto azul marca los que
-/// tienen videos nuevos y el canal elegido se resalta. "Todos" queda fijo a la derecha.
+/// tienen videos nuevos y el canal elegido se resalta. A la derecha queda fijo "Todos", como un
+/// avatar más con su icono, y la fila se difumina en ese borde para avisar de que hay más canales.
 class ChannelStrip extends StatelessWidget {
+  /// Ancho del difuminado del borde derecho de la fila.
+  static const double _fade = 24;
+
   final List<ChannelInfo> channels;
   final String? selectedId;
   final bool Function(String channelId) hasNew;
@@ -28,22 +32,29 @@ class ChannelStrip extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: channels.length,
-              itemBuilder: (context, index) {
-                final channel = channels[index];
-                return _ChannelAvatar(
-                  channel: channel,
-                  selected: channel.id == selectedId,
-                  hasNew: hasNew(channel.id),
-                  onTap: () => onSelected(channel),
-                );
-              },
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: const [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, 1 - _fade / bounds.width, 1],
+              ).createShader(bounds),
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(left: 8, right: _fade),
+                itemCount: channels.length,
+                itemBuilder: (context, index) {
+                  final channel = channels[index];
+                  return _ChannelAvatar(
+                    channel: channel,
+                    selected: channel.id == selectedId,
+                    hasNew: hasNew(channel.id),
+                    onTap: () => onSelected(channel),
+                  );
+                },
+              ),
             ),
           ),
-          TextButton(onPressed: onShowAll, child: const Text('Todos')),
+          _ShowAll(onTap: onShowAll),
         ],
       ),
     );
@@ -114,6 +125,41 @@ class _ChannelAvatar extends StatelessWidget {
                     fontWeight: selected ? FontWeight.w600 : null,
                   ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// El acceso a la lista completa: un círculo como los avatares, con su icono y su nombre debajo.
+class _ShowAll extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ShowAll({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 72,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Mismo hueco que el avatar (borde de 2 + espacio de 2), para que queden alineados.
+            Padding(
+              padding: const EdgeInsets.all(4),
+              child: CircleAvatar(
+                radius: _ChannelAvatar._radius,
+                backgroundColor: AppTheme.surface,
+                child: Icon(Icons.apps_rounded, color: scheme.primary),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text('Todos', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
