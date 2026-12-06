@@ -2,6 +2,9 @@
 class PlayerState {
   final bool isPlaying;
   final bool isBuffering;
+
+  /// El video llegó al final. Vuelve a ser falso al buscar otro punto o cargar otro video.
+  final bool isEnded;
   final Duration position;
   final Duration duration;
   final Duration buffered;
@@ -12,6 +15,7 @@ class PlayerState {
   const PlayerState({
     this.isPlaying = false,
     this.isBuffering = false,
+    this.isEnded = false,
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.buffered = Duration.zero,

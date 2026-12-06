@@ -49,6 +49,7 @@ class PlaybackEngine private constructor(context: Context) {
     data class State(
         val isPlaying: Boolean = false,
         val isBuffering: Boolean = false,
+        val isEnded: Boolean = false,
         val positionMs: Long = 0,
         val durationMs: Long = 0,
         val bufferedMs: Long = 0,
@@ -235,6 +236,7 @@ class PlaybackEngine private constructor(context: Context) {
         _state.value = State(
             isPlaying = player.isPlaying,
             isBuffering = player.playbackState == Player.STATE_BUFFERING,
+            isEnded = player.playbackState == Player.STATE_ENDED,
             positionMs = player.currentPosition.coerceAtLeast(0),
             durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
             bufferedMs = player.bufferedPosition.coerceAtLeast(0),

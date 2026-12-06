@@ -50,6 +50,7 @@ class NativePlayerEngine implements IPlayerEngine {
   static PlayerState _toState(Map event) => PlayerState(
         isPlaying: event['playing'] == true,
         isBuffering: event['buffering'] == true,
+        isEnded: event['ended'] == true,
         position: Duration(milliseconds: (event['position'] as num?)?.toInt() ?? 0),
         duration: Duration(milliseconds: (event['duration'] as num?)?.toInt() ?? 0),
         buffered: Duration(milliseconds: (event['buffered'] as num?)?.toInt() ?? 0),

@@ -243,6 +243,7 @@ class MainActivity : FlutterActivity() {
                                 mapOf(
                                     "playing" to s.isPlaying,
                                     "buffering" to s.isBuffering,
+                                    "ended" to s.isEnded,
                                     "position" to s.positionMs,
                                     "duration" to s.durationMs,
                                     "buffered" to s.bufferedMs,
