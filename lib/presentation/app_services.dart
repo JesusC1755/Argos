@@ -6,6 +6,7 @@ import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_app_updater.dart';
 import '../infrastructure/native_channel_engine.dart';
 import '../infrastructure/native_comments_engine.dart';
+import '../infrastructure/native_file_picker.dart';
 import '../infrastructure/native_links.dart';
 import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
@@ -33,6 +34,7 @@ import 'controllers/related_videos_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/share_controller.dart';
 import 'controllers/subscriptions_controller.dart';
+import 'controllers/subscriptions_import_controller.dart';
 import 'controllers/subtitles_controller.dart';
 import 'controllers/update_controller.dart';
 import 'controllers/video_details_controller.dart';
@@ -54,6 +56,7 @@ class AppServices {
   final SearchHistoryController searchHistory;
   final WatchHistoryController watchHistory;
   final SubscriptionsController subscriptions;
+  final SubscriptionsImportController subscriptionsImport;
   final FeedController feed;
   final HomeFeedController home;
   final NewVideosController newVideos;
@@ -78,6 +81,7 @@ class AppServices {
     required this.searchHistory,
     required this.watchHistory,
     required this.subscriptions,
+    required this.subscriptionsImport,
     required this.feed,
     required this.home,
     required this.newVideos,
@@ -118,6 +122,7 @@ class AppServices {
       searchHistory: searchHistory,
       watchHistory: watchHistory,
       subscriptions: subscriptions,
+      subscriptionsImport: SubscriptionsImportController(picker: NativeFilePicker(), subscriptions: subscriptions),
       feed: feed,
       home: HomeFeedController(
         search: searchEngine,

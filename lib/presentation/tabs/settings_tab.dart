@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/download_destination.dart';
 import '../../domain/models/stream_option.dart';
+import '../../domain/models/subscription_import.dart';
 import '../../infrastructure/device_permissions.dart';
 import '../app_services.dart';
+import '../controllers/subscriptions_import_controller.dart';
 import '../widgets/updates_section.dart';
 
 /// Ajustes: carpetas de descarga, permisos y borrado de historiales.
@@ -71,12 +73,56 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
     if (confirmed == true) await clear();
   }
 
+  /// Explica cómo sacar el archivo de Google y, si se quiere seguir, deja elegirlo e importa.
+  Future<void> _import() async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Importar suscripciones'),
+        content: const Text(
+          'Argos no inicia sesión en Google. Para traer tus suscripciones:\n\n'
+          '1. Entra a takeout.google.com e inicia sesión.\n'
+          '2. Elige solo YouTube y YouTube Music, y en «Todos los datos de YouTube incluidos» deja solo «suscripciones».\n'
+          '3. Descarga el archivo y descomprímelo: dentro está suscripciones.csv.\n'
+          '4. Elige ese archivo aquí.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Elegir archivo')),
+        ],
+      ),
+    );
+    if (proceed != true) return;
+    final result = await _services.subscriptionsImport.run();
+    if (!mounted) return;
+    final message = switch (result.status) {
+      ImportStatus.cancelled => null,
+      ImportStatus.notTakeout => 'Ese archivo no es el de suscripciones de Google Takeout',
+      ImportStatus.unreadable => 'No se pudo leer el archivo',
+      ImportStatus.done => _importSummary(result.counts!),
+    };
+    if (message != null) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _importSummary(SubscriptionImport counts) {
+    final added = counts.added == 1 ? '1 añadido' : '${counts.added} añadidos';
+    final existing = counts.alreadyThere == 1 ? '1 ya estaba' : '${counts.alreadyThere} ya estaban';
+    return '$added, $existing';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([_services.folders, _services.watchHistory, _services.pip, _services.queue, _services.updates]),
+        listenable: Listenable.merge([
+          _services.folders,
+          _services.watchHistory,
+          _services.pip,
+          _services.queue,
+          _services.updates,
+          _services.subscriptionsImport,
+        ]),
         builder: (context, _) => ListView(
           children: [
             const _SectionTitle('Carpetas de descarga'),
@@ -108,6 +154,15 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
                   onSelectionChanged: (selection) => _services.pip.setAutoEnter(selection.first),
                 ),
               ),
+            ),
+            const _SectionTitle('Suscripciones'),
+            ListTile(
+              title: const Text('Importar suscripciones'),
+              subtitle: const Text('Desde el archivo CSV de Google Takeout'),
+              trailing: _services.subscriptionsImport.isImporting
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              onTap: _services.subscriptionsImport.isImporting ? null : _import,
             ),
             const _SectionTitle('Actualizaciones'),
             UpdatesSection(updates: _services.updates),
