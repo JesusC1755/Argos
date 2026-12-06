@@ -78,4 +78,35 @@ void main() {
     await feed.refresh();
     expect(engine.requested.toSet(), {'A', 'B'});
   });
+
+  test('completar el avatar de un canal no vuelve a pedir los que aún esperan en la cola', () async {
+    // Más canales que peticiones en paralelo: los últimos esperan mientras los primeros ya completan su avatar.
+    final many = [for (var i = 0; i < 9; i++) ChannelInfo(id: 'Y$i', name: 'Y$i')];
+    for (final channel in many) {
+      engine.videosByChannel[channel.id] = [video('v${channel.id}')];
+      engine.infoByChannel[channel.id] = ChannelInfo(id: channel.id, name: channel.name, avatarUrl: 'https://a/${channel.id}.jpg');
+    }
+    await subscriptions.importChannels(many);
+    for (var i = 0; i < 10; i++) {
+      await settle();
+    }
+    expect(engine.requested, hasLength(9));
+    expect(subscriptions.channels.every((c) => c.avatarUrl != null), isTrue);
+  });
+
+  test('con muchos canales las novedades se publican por tandas', () async {
+    final many = [for (var i = 0; i < 25; i++) ChannelInfo(id: 'X$i', name: 'X$i')];
+    for (final channel in many) {
+      engine.videosByChannel[channel.id] = [video('v${channel.id}')];
+    }
+    final sizes = <int>[];
+    feed.addListener(() => sizes.add(feed.items.length));
+    await subscriptions.importChannels(many);
+    for (var i = 0; i < 10; i++) {
+      await settle();
+    }
+    expect(feed.items, hasLength(25));
+    // Antes de acabar ya hubo publicaciones parciales.
+    expect(sizes.where((n) => n > 0 && n < 25), isNotEmpty);
+  });
 }

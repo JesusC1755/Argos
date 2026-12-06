@@ -16,6 +16,7 @@ import 'subscriptions_controller.dart';
 class FeedController extends ChangeNotifier {
   static const int _parallelRequests = 4;
   static const int _perChannel = 15;
+  static const int _publishEvery = 10;
 
   final IChannelEngine _engine;
   final SubscriptionsController _subscriptions;
@@ -30,6 +31,10 @@ class FeedController extends ChangeNotifier {
   List<VideoSummary> _items = const [];
   int _loading = 0;
   final Set<String> _failed = {};
+
+  /// Canales en cola o en petición: completar los datos de uno (su avatar) avisa a las
+  /// suscripciones, y eso no debe volver a pedir los que aún no han respondido.
+  final Set<String> _pending = {};
 
   /// Para descartar las respuestas de una actualización que ya se reemplazó por otra.
   int _generation = 0;
@@ -51,11 +56,12 @@ class FeedController extends ChangeNotifier {
     _generation++;
     _byChannel.clear();
     _failed.clear();
+    _pending.clear();
     return _fetch(_subscriptions.channels);
   }
 
   void _onSubscriptionsChanged() {
-    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id)).toList();
+    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id) && !_pending.contains(c.id)).toList();
     _publish();
     if (missing.isNotEmpty) _fetch(missing);
   }
@@ -63,6 +69,8 @@ class FeedController extends ChangeNotifier {
   Future<void> _fetch(List<ChannelInfo> channels) async {
     final generation = _generation;
     final queue = Queue.of(channels);
+    _pending.addAll(channels.map((c) => c.id));
+    var answered = 0;
     _loading++;
     notifyListeners();
 
@@ -70,15 +78,20 @@ class FeedController extends ChangeNotifier {
       while (queue.isNotEmpty) {
         final channel = queue.removeFirst();
         try {
-          final page = (await _engine.videos(channel.id)).page;
+          final fetched = await _engine.videos(channel.id);
           if (generation != _generation) return;
-          _byChannel[channel.id] = page.items.take(_perChannel).toList();
+          _byChannel[channel.id] = fetched.page.items.take(_perChannel).toList();
           _failed.remove(channel.id);
+          _pending.remove(channel.id);
+          await _subscriptions.completeAvatar(fetched.info);
         } catch (e, st) {
           if (generation != _generation) return;
           talker.error('No se pudieron cargar los videos de ${channel.name}', e, st);
           _failed.add(channel.id);
+          _pending.remove(channel.id);
         }
+        // Con muchos canales (una importación) las novedades se van viendo por tandas.
+        if (++answered % _publishEvery == 0) _publish();
       }
     }
 

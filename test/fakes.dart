@@ -17,6 +17,7 @@ import 'package:argos/domain/models/release_info.dart';
 import 'package:argos/domain/ports/app_updater_port.dart';
 import 'package:argos/domain/ports/channel_engine_port.dart';
 import 'package:argos/domain/ports/comments_engine_port.dart';
+import 'package:argos/domain/ports/file_picker_port.dart';
 import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
@@ -151,6 +152,20 @@ class FakeSubtitlesEngine implements ISubtitlesEngine {
   }
 }
 
+/// Devuelve el [text] dado (null = el usuario cancela); con [failure] no se puede leer.
+class FakeFilePicker implements IFilePicker {
+  String? text;
+  Object? failure;
+  var picks = 0;
+
+  @override
+  Future<String?> pickText() async {
+    picks++;
+    if (failure != null) throw failure!;
+    return text;
+  }
+}
+
 class FakeWatchHistoryStore implements IWatchHistoryStore {
   final entries = <String, WatchEntry>{};
 
@@ -170,6 +185,9 @@ class FakeWatchHistoryStore implements IWatchHistoryStore {
 class FakeChannelEngine implements IChannelEngine {
   /// Videos que devuelve cada canal; un canal ausente falla.
   final Map<String, List<VideoSummary>> videosByChannel = {};
+
+  /// Cabecera que da cada canal; los que faltan solo traen su nombre.
+  final Map<String, ChannelInfo> infoByChannel = {};
   final requested = <String>[];
 
   @override
@@ -177,7 +195,7 @@ class FakeChannelEngine implements IChannelEngine {
     requested.add(channelId);
     final videos = videosByChannel[channelId];
     if (videos == null) throw Exception('canal caído');
-    return ChannelPage(info: ChannelInfo(id: channelId, name: channelId), page: SearchPage(items: videos));
+    return ChannelPage(info: infoByChannel[channelId] ?? ChannelInfo(id: channelId, name: channelId), page: SearchPage(items: videos));
   }
 
   @override
