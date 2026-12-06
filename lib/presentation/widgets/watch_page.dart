@@ -4,6 +4,8 @@ import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
 import 'channel_row.dart';
+import 'comments_card.dart';
+import 'comments_sheet.dart';
 import 'download_sheet.dart';
 import 'description_sheet.dart';
 import 'quality_sheet.dart';
@@ -74,6 +76,7 @@ class _WatchPageState extends State<WatchPage> {
         services.videoDetails,
         services.subscriptions,
         services.related,
+        services.comments,
         services.watchHistory,
       ]),
       builder: (context, _) {
@@ -90,6 +93,7 @@ class _WatchPageState extends State<WatchPage> {
                   _channel(),
                   if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
                   _actions(context, info),
+                  if (services.comments.isVisible) _comments(context),
                 ],
               ),
             ),
@@ -97,6 +101,19 @@ class _WatchPageState extends State<WatchPage> {
             SliverToBoxAdapter(child: SizedBox(height: widget.bottomPadding)),
           ],
         );
+      },
+    );
+  }
+
+  /// Tarjeta con el contador y el primer comentario; tocarla abre todos.
+  Widget _comments(BuildContext context) {
+    final comments = services.comments;
+    return CommentsCard(
+      countText: comments.countText,
+      first: comments.comments.firstOrNull,
+      onTap: () {
+        comments.ensureLoaded();
+        showCommentsSheet(context, comments);
       },
     );
   }

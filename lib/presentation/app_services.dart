@@ -5,6 +5,7 @@ import '../domain/ports/links_port.dart';
 import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_app_updater.dart';
 import '../infrastructure/native_channel_engine.dart';
+import '../infrastructure/native_comments_engine.dart';
 import '../infrastructure/native_links.dart';
 import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
@@ -16,6 +17,7 @@ import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
 import '../infrastructure/system_screen_mode.dart';
+import 'controllers/comments_controller.dart';
 import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
@@ -55,6 +57,7 @@ class AppServices {
   final NewVideosController newVideos;
   final VideoDetailsController videoDetails;
   final RelatedVideosController related;
+  final CommentsController comments;
   final FullscreenController fullscreen;
   final PlaybackQueueController queue;
 
@@ -77,6 +80,7 @@ class AppServices {
     required this.newVideos,
     required this.videoDetails,
     required this.related,
+    required this.comments,
     required this.fullscreen,
     required this.queue,
   });
@@ -128,6 +132,7 @@ class AppServices {
         history: watchHistory,
         searches: searchHistory,
       ),
+      comments: CommentsController(engine: NativeCommentsEngine(), details: videoDetails, player: player),
       fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
       queue: PlaybackQueueController(nowPlaying: nowPlaying, videoDetails: videoDetails),
     );

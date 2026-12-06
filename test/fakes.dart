@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:argos/domain/models/channel_info.dart';
+import 'package:argos/domain/models/comment.dart';
 import 'package:argos/domain/models/download_destination.dart';
 import 'package:argos/domain/models/download_progress.dart';
 import 'package:argos/domain/models/media_info.dart';
@@ -14,6 +15,7 @@ import 'package:argos/core/utils/app_version.dart';
 import 'package:argos/domain/models/release_info.dart';
 import 'package:argos/domain/ports/app_updater_port.dart';
 import 'package:argos/domain/ports/channel_engine_port.dart';
+import 'package:argos/domain/ports/comments_engine_port.dart';
 import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
@@ -99,6 +101,26 @@ class FakeSearchEngine implements ISearchEngine {
 
   @override
   Future<List<String>> suggestions(String query) async => const [];
+}
+
+/// Páginas de comentarios por token; con [gates] una petición espera a que el test la complete.
+class FakeCommentsEngine implements ICommentsEngine {
+  final requested = <String>[];
+  final pages = <String, CommentsPage>{};
+  final gates = <String, Completer<CommentsPage>>{};
+  Object? failure;
+
+  @override
+  Future<CommentsPage> page(String token) {
+    requested.add(token);
+    final gate = gates[token];
+    if (gate != null) return gate.future;
+    if (failure != null) return Future.error(failure!);
+    final page = pages[token];
+    return page == null
+        ? Future.error(Exception('sin página'))
+        : Future.value(page);
+  }
 }
 
 class FakeWatchHistoryStore implements IWatchHistoryStore {
