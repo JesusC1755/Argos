@@ -34,6 +34,11 @@ abstract class PagedVideosController extends ChangeNotifier {
   @protected
   void onFirstPage(SearchPage page) {}
 
+  /// Ordena los videos de cada página que llega antes de añadirlos a la lista. Por defecto los
+  /// deja como vienen.
+  @protected
+  List<VideoSummary> arrange(List<VideoSummary> page) => page;
+
   /// Empieza de cero: vacía la lista y carga la primera página con [request]. [failure] encabeza
   /// el mensaje si falla.
   @protected
@@ -49,7 +54,7 @@ abstract class PagedVideosController extends ChangeNotifier {
     try {
       final page = await request();
       if (generation != _generation) return;
-      _items = page.items;
+      _items = arrange(page.items);
       _nextToken = page.nextToken;
       onFirstPage(page);
     } catch (e, st) {
@@ -73,7 +78,7 @@ abstract class PagedVideosController extends ChangeNotifier {
       final page = await fetchMore(token);
       if (generation != _generation) return;
       final known = _items.map((v) => v.id).toSet();
-      _items = [..._items, ...page.items.where((v) => known.add(v.id))];
+      _items = [..._items, ...arrange(page.items.where((v) => known.add(v.id)).toList())];
       _nextToken = page.nextToken;
     } catch (e, st) {
       if (generation != _generation) return;

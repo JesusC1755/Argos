@@ -25,6 +25,7 @@ import 'controllers/now_playing_controller.dart';
 import 'controllers/pip_controller.dart';
 import 'controllers/playback_queue_controller.dart';
 import 'controllers/player_controller.dart';
+import 'controllers/related_videos_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/share_controller.dart';
 import 'controllers/subscriptions_controller.dart';
@@ -51,6 +52,7 @@ class AppServices {
   final FeedController feed;
   final NewVideosController newVideos;
   final VideoDetailsController videoDetails;
+  final RelatedVideosController related;
   final FullscreenController fullscreen;
   final PlaybackQueueController queue;
 
@@ -71,6 +73,7 @@ class AppServices {
     required this.feed,
     required this.newVideos,
     required this.videoDetails,
+    required this.related,
     required this.fullscreen,
     required this.queue,
   });
@@ -86,7 +89,9 @@ class AppServices {
     final player = PlayerController(engine: NativePlayerEngine());
     final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
     final nowPlaying = NowPlayingController(player: player, downloads: downloads, history: watchHistory);
-    final videoDetails = VideoDetailsController(engine: NativeVideoDetailsEngine(), nowPlaying: nowPlaying);
+    final detailsEngine = NativeVideoDetailsEngine();
+    final videoDetails = VideoDetailsController(engine: detailsEngine, nowPlaying: nowPlaying);
+    final searchHistory = SearchHistoryController();
     return AppServices._(
       search: NativeSearchEngine(),
       channels: channels,
@@ -98,12 +103,19 @@ class AppServices {
       pip: PipController(engine: NativePipEngine()),
       updates: UpdateController(updater: NativeAppUpdater()),
       folders: folders,
-      searchHistory: SearchHistoryController(),
+      searchHistory: searchHistory,
       watchHistory: watchHistory,
       subscriptions: subscriptions,
       feed: feed,
       newVideos: NewVideosController(feed: feed),
       videoDetails: videoDetails,
+      related: RelatedVideosController(
+        engine: detailsEngine,
+        details: videoDetails,
+        subscriptions: subscriptions,
+        history: watchHistory,
+        searches: searchHistory,
+      ),
       fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
       queue: PlaybackQueueController(nowPlaying: nowPlaying, videoDetails: videoDetails),
     );
