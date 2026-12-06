@@ -30,9 +30,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     super.dispose();
   }
 
-  /// Tocar el campo abre la búsqueda con sus sugerencias; lo que se elija se busca aquí mismo.
-  Future<void> _edit() async {
-    final picked = await pickSearchQuery(context, widget.services, _results.query);
+  /// Tocar el campo abre la búsqueda con sus sugerencias; lo que se elija se busca aquí mismo. La X
+  /// la abre vacía, sin cambiar los resultados hasta que se elija algo.
+  Future<void> _edit({String? initial}) async {
+    final picked = await pickSearchQuery(context, widget.services, initial ?? _results.query);
     if (picked == null) return;
     _query.text = picked;
     await _results.search(picked);
@@ -54,7 +55,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: SearchField(controller: _query, onTap: _edit)),
+      appBar: AppBar(title: SearchField(controller: _query, onTap: _edit, onClear: () => _edit(initial: ''))),
       body: ListenableBuilder(
         listenable: Listenable.merge([_results, widget.services.subscriptions]),
         builder: (context, _) => PagedVideoList(

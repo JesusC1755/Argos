@@ -1,28 +1,36 @@
 import 'package:flutter/material.dart';
 
 /// Campo de búsqueda. Con [onTap] y sin [onSubmitted] es solo un acceso: no se escribe en él, al
-/// tocarlo se abre la pantalla de búsqueda.
+/// tocarlo se abre la pantalla de búsqueda. Con texto escrito enseña una X que lo borra, o que hace
+/// [onClear] si se da (el acceso no puede borrar: la pantalla de búsqueda se abre vacía).
 class SearchField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onTap;
+  final VoidCallback? onClear;
   final bool autofocus;
 
-  const SearchField({super.key, required this.controller, this.onSubmitted, this.onTap, this.autofocus = false});
+  const SearchField({super.key, required this.controller, this.onSubmitted, this.onTap, this.onClear, this.autofocus = false});
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      autofocus: autofocus,
-      textInputAction: TextInputAction.search,
-      onSubmitted: onSubmitted,
-      readOnly: onTap != null,
-      onTap: onTap,
-      decoration: const InputDecoration(
-        hintText: 'Buscar en YouTube',
-        prefixIcon: Icon(Icons.search_rounded),
-        contentPadding: EdgeInsets.symmetric(vertical: 12),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => TextField(
+        controller: controller,
+        autofocus: autofocus,
+        textInputAction: TextInputAction.search,
+        onSubmitted: onSubmitted,
+        readOnly: onTap != null,
+        onTap: onTap,
+        decoration: InputDecoration(
+          hintText: 'Buscar en YouTube',
+          prefixIcon: const Icon(Icons.search_rounded),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(tooltip: 'Borrar', icon: const Icon(Icons.close_rounded), onPressed: onClear ?? controller.clear),
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        ),
       ),
     );
   }
