@@ -15,6 +15,7 @@ import 'fakes.dart';
 // Ids de 11 caracteres, como los de YouTube.
 final _a = video('aaaaaaaaaaa');
 final _b = video('bbbbbbbbbbb');
+final _c = video('ccccccccccc');
 
 void main() {
   late FakePlayerEngine playerEngine;
@@ -49,6 +50,52 @@ void main() {
     await nowPlaying.open(_a);
     expect(mediaEngine.analyzed, hasLength(1));
     expect(playerEngine.loads, hasLength(1));
+  });
+
+  group('volver al video anterior', () {
+    test('sin nada visto antes no hay a dónde volver', () async {
+      expect(nowPlaying.canGoPrevious, isFalse);
+      await nowPlaying.open(_a);
+      expect(nowPlaying.canGoPrevious, isFalse);
+      await nowPlaying.openPrevious();
+      expect(nowPlaying.video, _a);
+    });
+
+    test('vuelve de uno en uno, en orden inverso', () async {
+      await nowPlaying.open(_a);
+      await nowPlaying.open(_b);
+      await nowPlaying.open(_c);
+      expect(nowPlaying.canGoPrevious, isTrue);
+
+      await nowPlaying.openPrevious();
+      expect(nowPlaying.video, _b);
+      await nowPlaying.openPrevious();
+      expect(nowPlaying.video, _a);
+      expect(nowPlaying.canGoPrevious, isFalse);
+    });
+
+    test('volver no apila el video que se deja: no se puede ir y venir', () async {
+      await nowPlaying.open(_a);
+      await nowPlaying.open(_b);
+      await nowPlaying.openPrevious();
+      expect(nowPlaying.canGoPrevious, isFalse);
+    });
+
+    test('recuerda cuáles se vieron, incluido el actual', () async {
+      await nowPlaying.open(_a);
+      await nowPlaying.open(_b);
+      expect(nowPlaying.hasSeen(_a.id), isTrue);
+      expect(nowPlaying.hasSeen(_b.id), isTrue);
+      expect(nowPlaying.hasSeen(_c.id), isFalse);
+    });
+
+    test('cerrar el video borra lo visto', () async {
+      await nowPlaying.open(_a);
+      await nowPlaying.open(_b);
+      await nowPlaying.close();
+      expect(nowPlaying.canGoPrevious, isFalse);
+      expect(nowPlaying.hasSeen(_a.id), isFalse);
+    });
   });
 
   test('otro video reemplaza al anterior y detiene el que sonaba', () async {

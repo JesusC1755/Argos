@@ -9,6 +9,8 @@ import 'watch_history_controller.dart';
 /// El video que está sonando en toda la app. Sigue reproduciéndose al salir de su pantalla (lo
 /// muestra el mini-reproductor) y al pasar la app a segundo plano.
 class NowPlayingController extends ChangeNotifier {
+  static const int _historySize = 50;
+
   final PlayerController player;
   final DownloadController downloads;
   final WatchHistoryController _history;
@@ -24,11 +26,20 @@ class NowPlayingController extends ChangeNotifier {
 
   bool _expanded = false;
 
+  /// Los videos que se vieron antes del actual en esta sesión, el último al final.
+  final List<VideoSummary> _previous = [];
+
   /// El video cargado; null si no hay ninguno.
   VideoSummary? get video => _video;
 
   /// El video se ve en grande (pantalla completa); si no, queda en la tarjeta flotante.
   bool get isExpanded => _expanded;
+
+  /// Hay un video visto antes del actual al que volver.
+  bool get canGoPrevious => _previous.isNotEmpty;
+
+  /// El video es el actual o ya se vio en esta sesión.
+  bool hasSeen(String id) => _video?.id == id || _previous.any((v) => v.id == id);
 
   /// Pasa el video a pantalla completa o a la tarjeta. Sin video cargado no hay nada que ampliar.
   /// En grande la pantalla no se apaga sola.
@@ -41,9 +52,21 @@ class NowPlayingController extends ChangeNotifier {
   }
 
   /// Muestra [video]. Si ya es el que suena no hace nada, así que volver a su pantalla no lo reinicia.
+  /// El que sonaba queda en la lista de vistos, para poder volver con [openPrevious].
   Future<void> open(VideoSummary video) async {
     if (_video?.id == video.id) return;
+    final current = _video;
+    if (current != null) {
+      _previous.add(current);
+      if (_previous.length > _historySize) _previous.removeAt(0);
+    }
     await _start(video);
+  }
+
+  /// Vuelve al video visto justo antes. Sin nada que recuperar no hace nada.
+  Future<void> openPrevious() async {
+    if (_previous.isEmpty) return;
+    await _start(_previous.removeLast());
   }
 
   /// Vuelve a intentar con el video actual (tras un error al analizarlo).
@@ -57,6 +80,7 @@ class NowPlayingController extends ChangeNotifier {
     _generation++;
     _releaseRecorder();
     _video = null;
+    _previous.clear();
     setExpanded(false);
     notifyListeners();
     await player.stop();
