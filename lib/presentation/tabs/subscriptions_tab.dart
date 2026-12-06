@@ -5,6 +5,7 @@ import '../controllers/subscriptions_view_controller.dart';
 import '../navigation.dart';
 import '../widgets/channel_strip.dart';
 import '../widgets/feed_video_list.dart';
+import '../widgets/filter_chip_bar.dart';
 
 /// Suscripciones: la fila de canales (con punto azul si tienen novedades), unos filtros y los
 /// videos de los canales suscritos. Tocar un canal filtra la lista; "Todos" abre la lista completa.
@@ -76,22 +77,11 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
           onSelected: (channel) => _view.toggleChannel(channel.id),
           onShowAll: () => openAllSubscriptions(context, _services),
         ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              for (final entry in _filterLabels.entries)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(entry.value),
-                    selected: _view.filter == entry.key,
-                    onSelected: (_) => _view.setFilter(entry.key),
-                  ),
-                ),
-            ],
-          ),
+        FilterChipBar<SubscriptionsFilter>(
+          options: _filterLabels.keys.toList(),
+          selected: _view.filter,
+          label: (filter) => _filterLabels[filter]!,
+          onSelected: _view.setFilter,
         ),
         if (selected != null)
           Padding(
