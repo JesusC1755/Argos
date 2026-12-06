@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_services.dart';
 import '../controllers/search_results_controller.dart';
 import '../navigation.dart';
+import '../widgets/channel_card.dart';
 import '../widgets/paged_video_list.dart';
 import '../widgets/search_field.dart';
 
@@ -37,15 +38,29 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     await _results.search(picked);
   }
 
+  /// El canal destacado de la búsqueda, si YouTube puso uno al principio.
+  Widget? _channelCard(BuildContext context) {
+    final channel = _results.featuredChannel;
+    if (channel == null) return null;
+    final services = widget.services;
+    return ChannelCard(
+      channel: channel,
+      subscribed: services.subscriptions.isSubscribed(channel.id),
+      onToggleSubscription: () => services.subscriptions.toggle(channel),
+      onOpen: () => openChannel(context, services, channel.id),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: SearchField(controller: _query, onTap: _edit)),
       body: ListenableBuilder(
-        listenable: _results,
+        listenable: Listenable.merge([_results, widget.services.subscriptions]),
         builder: (context, _) => PagedVideoList(
           services: widget.services,
           controller: _results,
+          header: _channelCard(context),
           emptyText: 'Sin resultados para "${_results.query}"',
           onRetry: () => _results.search(_results.query),
         ),
