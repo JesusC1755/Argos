@@ -7,13 +7,18 @@ Un cliente de YouTube para Android, sin anuncios y sin cuenta de Google. Busca v
 ## Qué hace
 
 - **Sin anuncios:** extrae los streams directamente, así que no hay anuncios que bloquear.
-- **Búsqueda y canales:** resultados paginados, página de cada canal con sus videos.
-- **Suscripciones locales:** sigues canales sin cuenta; Inicio muestra sus novedades, del más nuevo al más viejo.
+- **Búsqueda y canales:** sugerencias al escribir, resultados paginados con botón para borrar lo escrito, y si buscas a un artista o youtuber su tarjeta arriba con **Suscribirse** y **Ver canal**. Página de cada canal con sus videos.
+- **Inicio personalizado:** una mezcla de tus suscripciones, videos parecidos a lo que ves y tus búsquedas recientes, con filtros por tema, por suscripciones y para seguir viendo. La personalización es local: no hay cuenta ni perfil en ningún servidor.
+- **Suscripciones locales:** sigues canales sin cuenta. La pestaña Suscripciones muestra sus novedades, con una fila de canales (punto azul si hay videos nuevos) y filtros: hoy, no vistos y continuar viendo.
+- **Importar suscripciones:** trae las de tu cuenta de Google desde el archivo CSV de Google Takeout, sin iniciar sesión nunca. Avisa de los canales que ya no existen en YouTube y deja quitarlos.
 - **Historial con reanudación:** recuerda hasta dónde viste cada video y sigue desde ahí. Se puede pausar y borrar.
-- **Reproductor:** H.264 hasta 1080p con audio AAC, selector de calidad que conserva la posición.
+- **Reproductor:** H.264 hasta 1080p con audio AAC, selector de calidad que conserva la posición, controles sobre el video, pantalla completa horizontal, anterior y siguiente, y reproducción automática del siguiente (se puede apagar).
+- **Debajo del video:** descripción completa con enlaces y marcas de tiempo tocables, comentarios con paginación y videos relacionados reordenados con tus suscripciones y tu historial, con filtros.
+- **Subtítulos:** botón CC con los idiomas del video y, además, traducción automática de YouTube a otros idiomas. Recuerda el idioma elegido para el siguiente video.
+- **Compartir:** el menú de Android con el enlace del video.
 - **Segundo plano:** el audio sigue con la app cerrada a medias o la pantalla apagada, con notificación y controles. Al volver atrás desde un video queda un mini-reproductor.
 - **Ventana flotante (PiP):** al salir de la app el video pasa a una ventana flotante, o solo suena el audio. Se elige en Ajustes.
-- **Descargas:** video en MP4 o solo audio en M4A, MP3, Opus o FLAC, con el peso de cada opción antes de bajar. Carpetas separadas para video y audio, a elegir.
+- **Descargas:** video en MP4 o solo audio en M4A, MP3, Opus o FLAC, con el peso de cada opción antes de bajar. Carpetas separadas para video y audio, a elegir. El progreso, el final y los errores se ven en la notificación, no dentro de la app.
 - **Se actualiza sola:** avisa de versiones nuevas y las instala desde la propia app.
 
 ## Instalar
@@ -69,7 +74,7 @@ El actualizador busca el archivo que termina en `-Android-arm64.apk` y, si exist
 
 Interfaz en Flutter y lo nativo en Kotlin, comunicados por canales de plataforma.
 
-- **Extracción de YouTube sin yt-dlp:** una petición a `/youtubei/v1/player` con el cliente `IOS_PRODUCER` devuelve URLs directas H.264 + AAC. La búsqueda y los canales usan el cliente WEB. Las constantes de los clientes están en `YouTubeExtractor.kt` y `YouTubeWeb.kt`: si YouTube las rechaza, hay que actualizarlas.
+- **Extracción de YouTube sin yt-dlp:** una petición a `/youtubei/v1/player` con el cliente `IOS_PRODUCER` devuelve URLs directas H.264 + AAC. La búsqueda, los canales, la descripción, los comentarios y los relacionados usan el cliente WEB; los subtítulos, el cliente `IOS`. Las constantes de los clientes están en `YouTubeExtractor.kt`, `YouTubeWeb.kt` y `YouTubeSubtitles.kt`: si YouTube las rechaza, hay que actualizarlas. YouTube puede pedir «confirmar que no eres un bot» o limitar las peticiones (error 429): Argos no lo esquiva, y por eso al abrir un video solo pide lo imprescindible y deja los comentarios y los subtítulos para cuando ya suena.
 - **Reproducción:** Media3/ExoPlayer, con video y audio por separado unidos al reproducir. Lee por bloques de 10 MB, porque YouTube limita mucho las lecturas con rango abierto. Un servicio de sesión multimedia mantiene el audio en segundo plano.
 - **Descargas:** 4 conexiones en paralelo con bloques de 10 MB. El MP4 se une con `MediaMuxer` y el audio se convierte con `MediaCodec` (y LAME para MP3), sin FFmpeg.
 - **Datos locales:** SQLite (suscripciones e historial) y `shared_preferences` (ajustes).
@@ -79,7 +84,7 @@ Organización de `lib/`, por capas:
 | Carpeta | Contenido |
 |---|---|
 | `domain/` | Modelos puros y puertos (interfaces) |
-| `infrastructure/` | Canales nativos, parsers del JSON de YouTube y de GitHub, almacenes SQLite |
+| `infrastructure/` | Canales nativos, parsers del JSON de YouTube, del CSV de Takeout y de GitHub, almacenes SQLite |
 | `presentation/` | Controladores (estado), pantallas, pestañas y widgets |
 | `core/` | Tema, formato de textos, versiones y registro |
 
@@ -91,4 +96,4 @@ La carpeta `android/app/src/main/kotlin/` tiene el extractor, la descarga, el re
 flutter test
 ```
 
-Cubren los parsers (búsqueda, canales, releases), los controladores con motores falsos y los almacenes SQLite. La reproducción, las descargas, la ventana flotante y la instalación de actualizaciones se prueban a mano en el teléfono.
+Cubren los parsers (búsqueda, canales, descripción, comentarios, subtítulos, el CSV de Takeout y releases) con JSON real de YouTube en `test/fixtures/`, los controladores con motores falsos, varios widgets y los almacenes SQLite. La reproducción, las descargas, la ventana flotante y la instalación de actualizaciones se prueban a mano en el teléfono.
