@@ -17,6 +17,7 @@ import 'package:argos/domain/ports/channel_engine_port.dart';
 import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
+import 'package:argos/domain/ports/screen_mode_port.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
 import 'package:argos/domain/ports/video_details_engine_port.dart';
 import 'package:argos/domain/ports/watch_history_store_port.dart';
@@ -170,6 +171,13 @@ class FakeMediaEngine implements IMediaEngine {
 
   @override
   void cancel() {}
+}
+
+class FakeScreenMode implements IScreenMode {
+  final calls = <bool>[];
+
+  @override
+  Future<void> setFullscreen(bool fullscreen) async => calls.add(fullscreen);
 }
 
 class FakePictureInPicture implements IPictureInPicture {
