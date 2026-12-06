@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import '../domain/ports/channel_engine_port.dart';
+import '../domain/ports/links_port.dart';
 import '../domain/ports/search_engine_port.dart';
 import '../infrastructure/native_app_updater.dart';
 import '../infrastructure/native_channel_engine.dart';
+import '../infrastructure/native_links.dart';
 import '../infrastructure/native_media_engine.dart';
 import '../infrastructure/native_pip_engine.dart';
 import '../infrastructure/native_player_engine.dart';
@@ -36,6 +38,7 @@ class AppServices {
   final ISearchEngine search;
   final IChannelEngine channels;
   final ShareController share;
+  final ILinks links;
   final PlayerController player;
   final DownloadController downloads;
   final NowPlayingController nowPlaying;
@@ -55,6 +58,7 @@ class AppServices {
     required this.search,
     required this.channels,
     required this.share,
+    required this.links,
     required this.player,
     required this.downloads,
     required this.nowPlaying,
@@ -87,6 +91,7 @@ class AppServices {
       search: NativeSearchEngine(),
       channels: channels,
       share: ShareController(engine: NativeShare()),
+      links: NativeLinks(),
       player: player,
       downloads: downloads,
       nowPlaying: nowPlaying,
