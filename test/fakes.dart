@@ -54,6 +54,19 @@ class FakeVideoDetailsEngine implements IVideoDetailsEngine {
   final gates = <String, Completer<VideoDetails>>{};
   final byId = <String, VideoDetails>{};
 
+  /// Páginas de relacionados por token, y los tokens pedidos.
+  final morePages = <String, SearchPage>{};
+  final moreRequested = <String>[];
+  Object? moreFailure;
+
+  @override
+  Future<SearchPage> moreRelated(String token) {
+    moreRequested.add(token);
+    if (moreFailure != null) return Future.error(moreFailure!);
+    final page = morePages[token];
+    return page == null ? Future.error(Exception('sin página')) : Future.value(page);
+  }
+
   @override
   Future<VideoDetails> details(String videoId) {
     requested.add(videoId);

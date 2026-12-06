@@ -29,6 +29,9 @@ object YouTubeWeb {
     /** Datos de la pantalla del video [videoId]: su canal, entre otros. */
     fun watchNext(videoId: String): String = post("next", JSONObject().put("videoId", videoId))
 
+    /** Siguiente página de videos relacionados, con el token que devolvió la anterior. */
+    fun watchMore(token: String): String = post("next", JSONObject().put("continuation", token))
+
     /** Cabecera y primera página de videos del canal [channelId]. */
     fun channelVideos(channelId: String): String =
         post("browse", JSONObject().put("browseId", channelId).put("params", CHANNEL_VIDEOS_TAB))
