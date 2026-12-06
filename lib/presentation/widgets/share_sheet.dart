@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../domain/models/share_target.dart';
 import '../controllers/share_controller.dart';
+import 'expandable_sheet.dart';
 
 /// Menú para compartir [link] con las apps como iconos redondos, como el de YouTube. Primero copiar
 /// el enlace, luego las redes sociales y la mensajería, después el resto de apps que aceptan
@@ -44,7 +45,6 @@ Future<void> showShareSheet(
 class _ShareSheet extends StatefulWidget {
   /// Alto de la parte fija: asa, título y una fila de apps.
   static const double _collapsedHeight = 196;
-  static const double _expandedFraction = 0.9;
 
   final ShareController share;
   final String link;
@@ -58,8 +58,6 @@ class _ShareSheet extends StatefulWidget {
 }
 
 class _ShareSheetState extends State<_ShareSheet> {
-  bool _closing = false;
-
   @override
   void initState() {
     super.initState();
@@ -67,38 +65,15 @@ class _ShareSheetState extends State<_ShareSheet> {
     widget.share.refresh();
   }
 
-  /// Al arrastrar el menú hasta abajo del todo se cierra.
-  bool _onExtentChanged(DraggableScrollableNotification notification) {
-    if (notification.extent <= 0.01 && !_closing) {
-      _closing = true;
-      Navigator.pop(context);
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context).height;
-    final collapsed = ((_ShareSheet._collapsedHeight + MediaQuery.paddingOf(context).bottom) / screen).clamp(0.1, 0.9);
-    final theme = Theme.of(context);
-    return NotificationListener<DraggableScrollableNotification>(
-      onNotification: _onExtentChanged,
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: collapsed,
-        minChildSize: 0,
-        maxChildSize: _ShareSheet._expandedFraction,
-        snap: true,
-        snapSizes: [collapsed],
-        builder: (context, controller) => Material(
-          color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          clipBehavior: Clip.antiAlias,
-          child: ListenableBuilder(
-            listenable: widget.share,
-            builder: (context, _) => _content(context, controller, widget.share.targets),
-          ),
-        ),
+    final collapsed = (_ShareSheet._collapsedHeight + MediaQuery.paddingOf(context).bottom) / screen;
+    return ExpandableSheet(
+      initialFraction: collapsed,
+      builder: (context, controller) => ListenableBuilder(
+        listenable: widget.share,
+        builder: (context, _) => _content(context, controller, widget.share.targets),
       ),
     );
   }
@@ -125,19 +100,12 @@ class _ShareSheetState extends State<_ShareSheet> {
     return CustomScrollView(
       controller: controller,
       slivers: [
-        SliverToBoxAdapter(
+        const SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 32,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 12),
-                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.outlineVariant, borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-              const Padding(
+              SheetHandle(),
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Text('Compartir', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
