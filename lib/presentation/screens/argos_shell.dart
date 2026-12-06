@@ -60,7 +60,9 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
   /// Atrás: recoge el video si está en grande; si no, cierra la pantalla de la pestaña; si no hay, vuelve a Inicio; y desde Inicio sale de la app.
   void _onBack() {
     _barVisible.value = true;
-    if (widget.services.nowPlaying.isExpanded) {
+    if (widget.services.fullscreen.isFullscreen) {
+      widget.services.fullscreen.exit();
+    } else if (widget.services.nowPlaying.isExpanded) {
       widget.services.nowPlaying.setExpanded(false);
     } else if (_current.canPop()) {
       _current.pop();

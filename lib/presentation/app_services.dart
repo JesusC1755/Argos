@@ -10,9 +10,11 @@ import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
+import '../infrastructure/system_screen_mode.dart';
 import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
+import 'controllers/fullscreen_controller.dart';
 import 'controllers/new_videos_controller.dart';
 import 'controllers/now_playing_controller.dart';
 import 'controllers/pip_controller.dart';
@@ -40,6 +42,7 @@ class AppServices {
   final FeedController feed;
   final NewVideosController newVideos;
   final VideoDetailsController videoDetails;
+  final FullscreenController fullscreen;
 
   AppServices._({
     required this.search,
@@ -56,6 +59,7 @@ class AppServices {
     required this.feed,
     required this.newVideos,
     required this.videoDetails,
+    required this.fullscreen,
   });
 
   /// Abre la base local y crea los motores y controladores. Los datos se leen con [load].
@@ -84,12 +88,14 @@ class AppServices {
       feed: feed,
       newVideos: NewVideosController(feed: feed),
       videoDetails: VideoDetailsController(engine: NativeVideoDetailsEngine(), nowPlaying: nowPlaying),
+      fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
     );
   }
 
   /// Lee del teléfono carpetas, historiales suscripciones y lo último visto de cada canal. Al cargar las suscripciones, el
   /// feed pide solo los videos de sus canales. También busca en segundo plano una versión nueva.
   Future<void> load() => Future.wait([
+        fullscreen.reset(),
         folders.load(),
         searchHistory.load(),
         watchHistory.load(),
