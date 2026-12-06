@@ -109,7 +109,51 @@ void main() {
     });
 
     test('sin columna de recomendados la lista queda vacía', () {
-      expect(WatchNextParser.parse(_response())!.related, isEmpty);
+      final details = WatchNextParser.parse(_response())!;
+      expect(details.related, isEmpty);
+      expect(details.relatedToken, isNull);
+    });
+
+    test('cada recomendado trae el id de su canal', () {
+      final related = WatchNextParser.parse(realResponse())!.related;
+      expect(related.map((v) => v.channelId), everyElement(matches(RegExp(r'^UC[\w-]{22}$'))));
+    });
+
+    test('guarda el token con el que pedir más', () {
+      expect(WatchNextParser.parse(realResponse())!.relatedToken, 'TOKEN_PAGINA_2');
+    });
+
+    test('sin token de continuación no hay más páginas', () {
+      final json = realResponse();
+      final results = ((json['contents'] as Map)['twoColumnWatchNextResults'] as Map)['secondaryResults']['secondaryResults']['results'] as List;
+      results.removeLast();
+      expect(WatchNextParser.parse(json)!.relatedToken, isNull);
+    });
+  });
+
+  group('más recomendados', () {
+    Map<String, dynamic> moreResponse() =>
+        jsonDecode(File('test/fixtures/watch_next_more.json').readAsStringSync()) as Map<String, dynamic>;
+
+    test('lee los videos de la continuación y el token de la siguiente', () {
+      final page = WatchNextParser.parseMore(moreResponse());
+      expect(page.items.map((v) => v.id), ['izGwDsrQ1eQ', 'Lrle0x_DHBM', 'znDgBy2mHbc']);
+      expect(page.items.first.title, 'George Michael - Careless Whisper (Official Video)');
+      expect(page.items.first.channelId, startsWith('UC'));
+      expect(page.nextToken, 'TOKEN_PAGINA_3');
+    });
+
+    test('la última página no trae token', () {
+      final json = moreResponse();
+      final items = (json['onResponseReceivedEndpoints'] as List).first['appendContinuationItemsAction']['continuationItems'] as List;
+      items.removeLast();
+      expect(WatchNextParser.parseMore(json).nextToken, isNull);
+    });
+
+    test('una respuesta vacía da una página vacía', () {
+      final page = WatchNextParser.parseMore({});
+      expect(page.items, isEmpty);
+      expect(page.nextToken, isNull);
     });
   });
 }

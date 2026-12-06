@@ -19,6 +19,15 @@ class LockupVideo {
     return null;
   }
 
+  /// El id del canal (`UC…`) del video, que cuelga de su fila de metadatos.
+  static String? channelId(Map lockup) {
+    for (final endpoint in YouTubeJson.collect(lockup, 'browseEndpoint')) {
+      final id = endpoint['browseId'];
+      if (id is String && id.startsWith('UC')) return id;
+    }
+    return null;
+  }
+
   static String? thumbnailUrl(Map lockup) =>
       lastUrl(YouTubeJson.at(lockup, ['contentImage', 'thumbnailViewModel', 'image', 'sources']));
 

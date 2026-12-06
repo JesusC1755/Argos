@@ -1,4 +1,5 @@
 import '../../domain/models/channel_info.dart';
+import '../../domain/models/search_page.dart';
 import '../../domain/models/video_details.dart';
 import '../../domain/models/video_summary.dart';
 import 'description_parser.dart';
@@ -10,20 +11,28 @@ class WatchNextParser {
   /// Null si la respuesta no trae el canal.
   static VideoDetails? parse(Map<String, dynamic> json) {
     final channel = _channel(_owner(json));
-    return channel == null
-        ? null
-        : VideoDetails(channel: channel, related: _related(json), description: DescriptionParser.parse(json));
+    if (channel == null) return null;
+    final column = YouTubeJson.collect(json, 'secondaryResults').firstOrNull;
+    return VideoDetails(
+      channel: channel,
+      related: _videos(column),
+      relatedToken: YouTubeJson.nextToken(column),
+      description: DescriptionParser.parse(json),
+    );
   }
 
-  /// Los videos de la columna de recomendados. Se descartan los directos, estrenos y todo lo que
-  /// no es un video (listas, mixes, canales).
-  static List<VideoSummary> _related(Map<String, dynamic> json) {
-    final column = YouTubeJson.collect(json, 'secondaryResults').firstOrNull;
-    return [
-      for (final lockup in YouTubeJson.collect(column, 'lockupViewModel'))
-        if (_toSummary(lockup) case final video?) video,
-    ];
+  /// Una página siguiente de recomendados, la respuesta de `next` con un token de continuación.
+  static SearchPage parseMore(Map<String, dynamic> json) {
+    final items = YouTubeJson.collect(json, 'appendContinuationItemsAction').firstOrNull;
+    return SearchPage(items: _videos(items), nextToken: YouTubeJson.nextToken(items));
   }
+
+  /// Los videos que hay dentro de [node]. Se descartan los directos, estrenos y todo lo que no es
+  /// un video (listas, mixes, canales).
+  static List<VideoSummary> _videos(Object? node) => [
+        for (final lockup in YouTubeJson.collect(node, 'lockupViewModel'))
+          if (_toSummary(lockup) case final video?) video,
+      ];
 
   static VideoSummary? _toSummary(Map lockup) {
     if (!LockupVideo.isVideo(lockup)) return null;
@@ -40,6 +49,7 @@ class WatchNextParser {
       id: id,
       title: title,
       channel: channel.firstOrNull ?? '',
+      channelId: LockupVideo.channelId(lockup),
       duration: duration,
       viewsText: views.firstOrNull,
       publishedText: published.length > 1 ? published[1] : null,

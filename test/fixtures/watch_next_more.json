@@ -1,0 +1,759 @@
+{
+ "onResponseReceivedEndpoints": [
+  {
+   "appendContinuationItemsAction": {
+    "continuationItems": [
+     {
+      "lockupViewModel": {
+       "contentImage": {
+        "thumbnailViewModel": {
+         "image": {
+          "sources": [
+           {
+            "url": "https://i.ytimg.com/vi/izGwDsrQ1eQ/hqdefault.jpg?sqp=-oaymwEbCKgBEF5IVfKriqkDDggBFQAAiEIYAXABwAEG&rs=AOn4CLAPEMSx8W9_-QGlw_ZFUf3cYVKl6w",
+            "width": 168,
+            "height": 94
+           },
+           {
+            "url": "https://i.ytimg.com/vi/izGwDsrQ1eQ/hqdefault.jpg?sqp=-oaymwEcCNACELwBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAhvY94fR7q4TxW1POkhDL4hs134Q",
+            "width": 336,
+            "height": 188
+           }
+          ]
+         },
+         "overlays": [
+          {
+           "thumbnailBottomOverlayViewModel": {
+            "badges": [
+             {
+              "thumbnailBadgeViewModel": {
+               "icon": {
+                "sources": [
+                 {
+                  "clientResource": {
+                   "imageName": "MUSIC"
+                  }
+                 }
+                ]
+               },
+               "text": "5:01",
+               "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+               "animationActivationTargetId": "izGwDsrQ1eQ",
+               "animationActivationEntityKey": "Eh8veW91dHViZS9hcHAvd2F0Y2gvcGxheWVyX3N0YXRlIMMCKAE%3D",
+               "lottieData": {
+                "url": "https://www.gstatic.com/youtube/img/lottie/audio_indicator/audio_indicator_v2.json",
+                "settings": {
+                 "loop": true,
+                 "autoplay": true
+                }
+               },
+               "animatedText": "Reproduciendo",
+               "animationActivationEntitySelectorType": "THUMBNAIL_BADGE_ANIMATION_ENTITY_SELECTOR_TYPE_PLAYER_STATE",
+               "inlinePlaybackBadgeData": {
+                "replicateAsTimestamp": true
+               },
+               "rendererContext": {
+                "accessibilityContext": {
+                 "label": "5 minutos y 1 segundo"
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "metadata": {
+        "lockupMetadataViewModel": {
+         "title": {
+          "content": "George Michael - Careless Whisper (Official Video)"
+         },
+         "image": {
+          "decoratedAvatarViewModel": {
+           "avatar": {
+            "avatarViewModel": {
+             "image": {
+              "sources": [
+               {
+                "url": "https://yt3.ggpht.com/WtjRyL0pNrO-p3TGKQW0vdpOl0UWNCtrctl8W9afAPso-W6R3D3ffTUBBdY9D8QuT6d4VKTW=s88-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "avatarImageSize": "AVATAR_SIZE_M"
+            }
+           },
+           "a11yLabel": "Ir al canal George Michael",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/channel/UCR1LVH-teuA3-Kfy576TYSw",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCR1LVH-teuA3-Kfy576TYSw"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         "metadata": {
+          "contentMetadataViewModel": {
+           "metadataRows": [
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "George Michael",
+                "styleRuns": [
+                 {
+                  "startIndex": 14,
+                  "styleRunExtensions": {
+                   "styleRunColorMapExtension": {
+                    "colorMap": [
+                     {
+                      "key": "USER_INTERFACE_THEME_LIGHT",
+                      "value": 4284506208
+                     },
+                     {
+                      "key": "USER_INTERFACE_THEME_DARK",
+                      "value": 4289374890
+                     }
+                    ]
+                   }
+                  }
+                 }
+                ],
+                "attachmentRuns": [
+                 {
+                  "startIndex": 14,
+                  "length": 0,
+                  "element": {
+                   "type": {
+                    "imageType": {
+                     "image": {
+                      "sources": [
+                       {
+                        "clientResource": {
+                         "imageName": "AUDIO_BADGE"
+                        },
+                        "width": 14,
+                        "height": 14
+                       }
+                      ]
+                     }
+                    }
+                   },
+                   "properties": {
+                    "layoutProperties": {
+                     "height": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "width": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "margin": {
+                      "left": {
+                       "value": 4,
+                       "unit": "DIMENSION_UNIT_POINT"
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "alignment": "ALIGNMENT_VERTICAL_CENTER"
+                 }
+                ]
+               }
+              }
+             ]
+            },
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "1638 M"
+               },
+               "accessibilityLabel": "1,6 mil millones de visualizaciones",
+               "leadingIcon": {
+                "name": "PLAY_ARROW_OUTLINED",
+                "height": 12,
+                "width": 12,
+                "marginEndToken": {
+                 "spacing": 2
+                }
+               }
+              },
+              {
+               "text": {
+                "content": "hace 17 a"
+               },
+               "accessibilityLabel": "hace 17 años"
+              }
+             ]
+            }
+           ],
+           "delimiter": " "
+          }
+         }
+        }
+       },
+       "contentId": "izGwDsrQ1eQ",
+       "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+       "rendererContext": {
+        "accessibilityContext": {
+         "label": "George Michael - Careless Whisper (Official Video) 5 minutos y 1 segundo"
+        },
+        "commandContext": {
+         "onTap": {
+          "innertubeCommand": {
+           "commandMetadata": {
+            "webCommandMetadata": {
+             "url": "/watch?v=izGwDsrQ1eQ&list=RDizGwDsrQ1eQ&start_radio=1&pp=oAcB",
+             "webPageType": "WEB_PAGE_TYPE_WATCH",
+             "rootVe": 3832
+            }
+           },
+           "watchEndpoint": {
+            "videoId": "izGwDsrQ1eQ",
+            "playlistId": "RDizGwDsrQ1eQ",
+            "params": "wAEBuAUB",
+            "playerParams": "oAcB",
+            "nofollow": true,
+            "watchEndpointSupportedOnesieConfig": {
+             "html5PlaybackOnesieConfig": {
+              "commonConfig": {
+               "url": "https://rr6---sn-hv8pnu5gjv-c59e.googlevideo.com/initplayback?source=youtube&oeis=1&c=WEB&oad=3200&ovd=3200&oaad=11000&oavd=11000&ocs=700&oewis=1&oputc=1&epbp=1&msp=1&odepv=1&id=8b31b00ecad0d5e4&ip=179.33.226.120&initcwndbps=1352500&mt=1796524410&oweuc="
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "lockupViewModel": {
+       "contentImage": {
+        "thumbnailViewModel": {
+         "image": {
+          "sources": [
+           {
+            "url": "https://i.ytimg.com/vi/Lrle0x_DHBM/hqdefault.jpg?sqp=-oaymwEbCKgBEF5IVfKriqkDDggBFQAAiEIYAXABwAEG&rs=AOn4CLDNLAiDkF69VfPYG6cegEi7zob3_Q",
+            "width": 168,
+            "height": 94
+           },
+           {
+            "url": "https://i.ytimg.com/vi/Lrle0x_DHBM/hqdefault.jpg?sqp=-oaymwEcCNACELwBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLCca78YkkhjgnKVjoqMavf7uiZwog",
+            "width": 336,
+            "height": 188
+           }
+          ]
+         },
+         "overlays": [
+          {
+           "thumbnailBottomOverlayViewModel": {
+            "badges": [
+             {
+              "thumbnailBadgeViewModel": {
+               "icon": {
+                "sources": [
+                 {
+                  "clientResource": {
+                   "imageName": "MUSIC"
+                  }
+                 }
+                ]
+               },
+               "text": "3:56",
+               "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+               "animationActivationTargetId": "Lrle0x_DHBM",
+               "animationActivationEntityKey": "Eh8veW91dHViZS9hcHAvd2F0Y2gvcGxheWVyX3N0YXRlIMMCKAE%3D",
+               "lottieData": {
+                "url": "https://www.gstatic.com/youtube/img/lottie/audio_indicator/audio_indicator_v2.json",
+                "settings": {
+                 "loop": true,
+                 "autoplay": true
+                }
+               },
+               "animatedText": "Reproduciendo",
+               "animationActivationEntitySelectorType": "THUMBNAIL_BADGE_ANIMATION_ENTITY_SELECTOR_TYPE_PLAYER_STATE",
+               "inlinePlaybackBadgeData": {
+                "replicateAsTimestamp": true
+               },
+               "rendererContext": {
+                "accessibilityContext": {
+                 "label": "3 minutos y 56 segundos"
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "metadata": {
+        "lockupMetadataViewModel": {
+         "title": {
+          "content": "Earth, Wind & Fire - Let's Groove (Official HD Video)"
+         },
+         "image": {
+          "decoratedAvatarViewModel": {
+           "avatar": {
+            "avatarViewModel": {
+             "image": {
+              "sources": [
+               {
+                "url": "https://yt3.ggpht.com/ytc/AIdro_mVx0kL_1H56Pmy6xDWOVaYXmoy67Xi27uQsbnmm8oUFA4=s88-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "avatarImageSize": "AVATAR_SIZE_M"
+            }
+           },
+           "a11yLabel": "Ir al canal Earth Wind & Fire",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/channel/UCztiH7D-fHwsMyUF8r15vsQ",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCztiH7D-fHwsMyUF8r15vsQ"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         "metadata": {
+          "contentMetadataViewModel": {
+           "metadataRows": [
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "Earth Wind & Fire",
+                "styleRuns": [
+                 {
+                  "startIndex": 17,
+                  "styleRunExtensions": {
+                   "styleRunColorMapExtension": {
+                    "colorMap": [
+                     {
+                      "key": "USER_INTERFACE_THEME_LIGHT",
+                      "value": 4284506208
+                     },
+                     {
+                      "key": "USER_INTERFACE_THEME_DARK",
+                      "value": 4289374890
+                     }
+                    ]
+                   }
+                  }
+                 }
+                ],
+                "attachmentRuns": [
+                 {
+                  "startIndex": 17,
+                  "length": 0,
+                  "element": {
+                   "type": {
+                    "imageType": {
+                     "image": {
+                      "sources": [
+                       {
+                        "clientResource": {
+                         "imageName": "AUDIO_BADGE"
+                        },
+                        "width": 14,
+                        "height": 14
+                       }
+                      ]
+                     }
+                    }
+                   },
+                   "properties": {
+                    "layoutProperties": {
+                     "height": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "width": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "margin": {
+                      "left": {
+                       "value": 4,
+                       "unit": "DIMENSION_UNIT_POINT"
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "alignment": "ALIGNMENT_VERTICAL_CENTER"
+                 }
+                ]
+               }
+              }
+             ]
+            },
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "394 M"
+               },
+               "accessibilityLabel": "394 millones de visualizaciones",
+               "leadingIcon": {
+                "name": "PLAY_ARROW_OUTLINED",
+                "height": 12,
+                "width": 12,
+                "marginEndToken": {
+                 "spacing": 2
+                }
+               }
+              },
+              {
+               "text": {
+                "content": "hace 13 a"
+               },
+               "accessibilityLabel": "hace 13 años"
+              }
+             ]
+            }
+           ],
+           "delimiter": " "
+          }
+         }
+        }
+       },
+       "contentId": "Lrle0x_DHBM",
+       "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+       "rendererContext": {
+        "accessibilityContext": {
+         "label": "Earth, Wind & Fire - Let's Groove (Official HD Video) 3 minutos y 56 segundos"
+        },
+        "commandContext": {
+         "onTap": {
+          "innertubeCommand": {
+           "commandMetadata": {
+            "webCommandMetadata": {
+             "url": "/watch?v=Lrle0x_DHBM&list=RDLrle0x_DHBM&start_radio=1&pp=oAcB",
+             "webPageType": "WEB_PAGE_TYPE_WATCH",
+             "rootVe": 3832
+            }
+           },
+           "watchEndpoint": {
+            "videoId": "Lrle0x_DHBM",
+            "playlistId": "RDLrle0x_DHBM",
+            "params": "wAEBuAUB",
+            "playerParams": "oAcB",
+            "nofollow": true,
+            "watchEndpointSupportedOnesieConfig": {
+             "html5PlaybackOnesieConfig": {
+              "commonConfig": {
+               "url": "https://rr7---sn-hv8pnu5gjv-c59l.googlevideo.com/initplayback?source=youtube&oeis=1&c=WEB&oad=3200&ovd=3200&oaad=11000&oavd=11000&ocs=700&oewis=1&oputc=1&epbp=1&msp=1&odepv=1&id=2eb95ed31fc31c13&ip=179.33.226.120&initcwndbps=1352500&mt=1796524410&oweuc="
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "lockupViewModel": {
+       "contentImage": {
+        "thumbnailViewModel": {
+         "image": {
+          "sources": [
+           {
+            "url": "https://i.ytimg.com/vi/znDgBy2mHbc/hqdefault.jpg?sqp=-oaymwEbCKgBEF5IVfKriqkDDggBFQAAiEIYAXABwAEG&rs=AOn4CLAKKERYlm83-WBkT5mHc8YLaujfsg",
+            "width": 168,
+            "height": 94
+           },
+           {
+            "url": "https://i.ytimg.com/vi/znDgBy2mHbc/hqdefault.jpg?sqp=-oaymwEcCNACELwBSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLD3adziLaOj_X5FL7Kqa_Hr8RNhSg",
+            "width": 336,
+            "height": 188
+           }
+          ]
+         },
+         "overlays": [
+          {
+           "thumbnailBottomOverlayViewModel": {
+            "badges": [
+             {
+              "thumbnailBadgeViewModel": {
+               "icon": {
+                "sources": [
+                 {
+                  "clientResource": {
+                   "imageName": "MUSIC"
+                  }
+                 }
+                ]
+               },
+               "text": "4:12",
+               "badgeStyle": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+               "animationActivationTargetId": "znDgBy2mHbc",
+               "animationActivationEntityKey": "Eh8veW91dHViZS9hcHAvd2F0Y2gvcGxheWVyX3N0YXRlIMMCKAE%3D",
+               "lottieData": {
+                "url": "https://www.gstatic.com/youtube/img/lottie/audio_indicator/audio_indicator_v2.json",
+                "settings": {
+                 "loop": true,
+                 "autoplay": true
+                }
+               },
+               "animatedText": "Reproduciendo",
+               "animationActivationEntitySelectorType": "THUMBNAIL_BADGE_ANIMATION_ENTITY_SELECTOR_TYPE_PLAYER_STATE",
+               "inlinePlaybackBadgeData": {
+                "replicateAsTimestamp": true
+               },
+               "rendererContext": {
+                "accessibilityContext": {
+                 "label": "4 minutos y 12 segundos"
+                }
+               }
+              }
+             }
+            ]
+           }
+          }
+         ]
+        }
+       },
+       "metadata": {
+        "lockupMetadataViewModel": {
+         "title": {
+          "content": "Tears For Fears - Everybody Wants To Rule The World (Alternative Version)"
+         },
+         "image": {
+          "decoratedAvatarViewModel": {
+           "avatar": {
+            "avatarViewModel": {
+             "image": {
+              "sources": [
+               {
+                "url": "https://yt3.ggpht.com/ScYYFTJvYqQ6CVhq4ROv53_wdOtDzEd7OmvLpyi9hKp78k24haxYyFfhKKqGvUWFC4qu_9hU=s88-c-k-c0x00ffffff-no-rj",
+                "width": 68,
+                "height": 68
+               }
+              ]
+             },
+             "avatarImageSize": "AVATAR_SIZE_M"
+            }
+           },
+           "a11yLabel": "Ir al canal Tears For Fears",
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/channel/UCyH3IAelkUFM0u6Iacx22lA",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCyH3IAelkUFM0u6Iacx22lA"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         "metadata": {
+          "contentMetadataViewModel": {
+           "metadataRows": [
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "Tears For Fears",
+                "styleRuns": [
+                 {
+                  "startIndex": 15,
+                  "styleRunExtensions": {
+                   "styleRunColorMapExtension": {
+                    "colorMap": [
+                     {
+                      "key": "USER_INTERFACE_THEME_LIGHT",
+                      "value": 4284506208
+                     },
+                     {
+                      "key": "USER_INTERFACE_THEME_DARK",
+                      "value": 4289374890
+                     }
+                    ]
+                   }
+                  }
+                 }
+                ],
+                "attachmentRuns": [
+                 {
+                  "startIndex": 15,
+                  "length": 0,
+                  "element": {
+                   "type": {
+                    "imageType": {
+                     "image": {
+                      "sources": [
+                       {
+                        "clientResource": {
+                         "imageName": "AUDIO_BADGE"
+                        },
+                        "width": 14,
+                        "height": 14
+                       }
+                      ]
+                     }
+                    }
+                   },
+                   "properties": {
+                    "layoutProperties": {
+                     "height": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "width": {
+                      "value": 14,
+                      "unit": "DIMENSION_UNIT_POINT"
+                     },
+                     "margin": {
+                      "left": {
+                       "value": 4,
+                       "unit": "DIMENSION_UNIT_POINT"
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "alignment": "ALIGNMENT_VERTICAL_CENTER"
+                 }
+                ]
+               }
+              }
+             ]
+            },
+            {
+             "metadataParts": [
+              {
+               "text": {
+                "content": "265 M"
+               },
+               "accessibilityLabel": "265 millones de visualizaciones",
+               "leadingIcon": {
+                "name": "PLAY_ARROW_OUTLINED",
+                "height": 12,
+                "width": 12,
+                "marginEndToken": {
+                 "spacing": 2
+                }
+               }
+              },
+              {
+               "text": {
+                "content": "hace 3 a"
+               },
+               "accessibilityLabel": "hace 3 años"
+              }
+             ]
+            }
+           ],
+           "delimiter": " "
+          }
+         }
+        }
+       },
+       "contentId": "znDgBy2mHbc",
+       "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+       "rendererContext": {
+        "accessibilityContext": {
+         "label": "Tears For Fears - Everybody Wants To Rule The World (Alternative Version) 4 minutos y 12 segundos"
+        },
+        "commandContext": {
+         "onTap": {
+          "innertubeCommand": {
+           "commandMetadata": {
+            "webCommandMetadata": {
+             "url": "/watch?v=znDgBy2mHbc&list=RDznDgBy2mHbc&start_radio=1&pp=oAcB",
+             "webPageType": "WEB_PAGE_TYPE_WATCH",
+             "rootVe": 3832
+            }
+           },
+           "watchEndpoint": {
+            "videoId": "znDgBy2mHbc",
+            "playlistId": "RDznDgBy2mHbc",
+            "params": "wAEBuAUB",
+            "playerParams": "oAcB",
+            "nofollow": true,
+            "watchEndpointSupportedOnesieConfig": {
+             "html5PlaybackOnesieConfig": {
+              "commonConfig": {
+               "url": "https://rr2---sn-hv8pnu5gjv-c59l.googlevideo.com/initplayback?source=youtube&oeis=1&c=WEB&oad=3200&ovd=3200&oaad=11000&oavd=11000&ocs=700&oewis=1&oputc=1&epbp=1&msp=1&odepv=1&id=ce70e0072da61db7&ip=179.33.226.120&initcwndbps=1352500&mt=1796524410&oweuc="
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "continuationItemRenderer": {
+       "trigger": "CONTINUATION_TRIGGER_ON_ITEM_SHOWN",
+       "continuationEndpoint": {
+        "commandMetadata": {
+         "webCommandMetadata": {
+          "sendPost": true,
+          "apiUrl": "/youtubei/v1/next"
+         }
+        },
+        "continuationCommand": {
+         "token": "TOKEN_PAGINA_3",
+         "request": "CONTINUATION_REQUEST_TYPE_WATCH_NEXT"
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
