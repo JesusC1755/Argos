@@ -12,6 +12,7 @@ import '../infrastructure/native_pip_engine.dart';
 import '../infrastructure/native_player_engine.dart';
 import '../infrastructure/native_search_engine.dart';
 import '../infrastructure/native_share.dart';
+import '../infrastructure/native_subtitles_engine.dart';
 import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
@@ -32,6 +33,7 @@ import 'controllers/related_videos_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/share_controller.dart';
 import 'controllers/subscriptions_controller.dart';
+import 'controllers/subtitles_controller.dart';
 import 'controllers/update_controller.dart';
 import 'controllers/video_details_controller.dart';
 import 'controllers/watch_history_controller.dart';
@@ -58,6 +60,7 @@ class AppServices {
   final VideoDetailsController videoDetails;
   final RelatedVideosController related;
   final CommentsController comments;
+  final SubtitlesController subtitles;
   final FullscreenController fullscreen;
   final PlaybackQueueController queue;
 
@@ -81,6 +84,7 @@ class AppServices {
     required this.videoDetails,
     required this.related,
     required this.comments,
+    required this.subtitles,
     required this.fullscreen,
     required this.queue,
   });
@@ -133,6 +137,7 @@ class AppServices {
         searches: searchHistory,
       ),
       comments: CommentsController(engine: NativeCommentsEngine(), details: videoDetails, player: player),
+      subtitles: SubtitlesController(engine: NativeSubtitlesEngine(), nowPlaying: nowPlaying, player: player),
       fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
       queue: PlaybackQueueController(nowPlaying: nowPlaying, videoDetails: videoDetails),
     );
@@ -160,6 +165,7 @@ class AppServices {
       subscribed,
       newVideos.load(),
       pip.load(),
+      subtitles.load(),
       queue.load(),
       updates.checkOnStartup(),
     ]);

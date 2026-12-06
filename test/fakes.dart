@@ -7,6 +7,7 @@ import 'package:argos/domain/models/download_progress.dart';
 import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/player_state.dart';
 import 'package:argos/domain/models/stream_option.dart';
+import 'package:argos/domain/models/subtitle.dart';
 import 'package:argos/domain/models/video_details.dart';
 import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/domain/models/video_summary.dart';
@@ -21,6 +22,7 @@ import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/screen_mode_port.dart';
 import 'package:argos/domain/ports/search_engine_port.dart';
+import 'package:argos/domain/ports/subtitles_engine_port.dart';
 import 'package:argos/domain/ports/share_port.dart';
 import 'package:argos/domain/models/share_target.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
@@ -120,6 +122,32 @@ class FakeCommentsEngine implements ICommentsEngine {
     return page == null
         ? Future.error(Exception('sin página'))
         : Future.value(page);
+  }
+}
+
+/// Pistas y textos fijos; con [trackGates] las pistas de un video esperan a que el test las complete.
+class FakeSubtitlesEngine implements ISubtitlesEngine {
+  final requestedTracks = <String>[];
+  final requestedCues = <String>[];
+  final tracksByVideo = <String, List<SubtitleTrack>>{};
+  final cuesByUrl = <String, List<SubtitleCue>>{};
+  final trackGates = <String, Completer<List<SubtitleTrack>>>{};
+  Object? failure;
+
+  @override
+  Future<List<SubtitleTrack>> tracks(String videoId) {
+    requestedTracks.add(videoId);
+    final gate = trackGates[videoId];
+    if (gate != null) return gate.future;
+    if (failure != null) return Future.error(failure!);
+    return Future.value(tracksByVideo[videoId] ?? const []);
+  }
+
+  @override
+  Future<List<SubtitleCue>> cues(SubtitleTrack track) {
+    requestedCues.add(track.url);
+    if (failure != null) return Future.error(failure!);
+    return Future.value(cuesByUrl[track.url] ?? const []);
   }
 }
 

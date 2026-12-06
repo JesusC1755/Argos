@@ -3,19 +3,22 @@ import 'package:flutter/material.dart';
 import '../../core/utils/formatters.dart';
 import '../controllers/player_controller.dart';
 import '../controllers/player_controls_controller.dart';
+import '../controllers/subtitles_controller.dart';
 
-/// Controles sobre el video en grande: minimizar (fuera de pantalla completa) y ventana flotante
-/// arriba; anterior, play/pausa y siguiente en el centro; y abajo el tiempo, la pantalla completa
+/// Controles sobre el video en grande: minimizar (fuera de pantalla completa), subtítulos y ventana
+/// flotante arriba; anterior, play/pausa y siguiente en el centro; y abajo el tiempo, la pantalla completa
 /// y la barra de posición. Se ven u ocultan según [controls]; ocultos dejan pasar los toques al video.
 class PlayerControlsOverlay extends StatelessWidget {
   final PlayerController player;
   final PlayerControlsController controls;
+  final SubtitlesController subtitles;
   final bool isFullscreen;
 
   /// Espacio que dejan libre los recortes de la pantalla a los lados.
   final EdgeInsets padding;
 
   final VoidCallback onMinimize;
+  final VoidCallback onCaptions;
   final VoidCallback onPip;
   final VoidCallback onToggleFullscreen;
 
@@ -27,9 +30,11 @@ class PlayerControlsOverlay extends StatelessWidget {
     super.key,
     required this.player,
     required this.controls,
+    required this.subtitles,
     required this.isFullscreen,
     required this.padding,
     required this.onMinimize,
+    required this.onCaptions,
     required this.onPip,
     required this.onToggleFullscreen,
     required this.onPrevious,
@@ -81,10 +86,16 @@ class PlayerControlsOverlay extends StatelessWidget {
                   icon: const Icon(Icons.keyboard_arrow_down_rounded),
                   onPressed: _touch(onMinimize),
                 ),
-              IconButton(
-                tooltip: 'Ventana flotante',
-                icon: const Icon(Icons.picture_in_picture_alt_rounded),
-                onPressed: _touch(onPip),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _captionsButton(),
+                  IconButton(
+                    tooltip: 'Ventana flotante',
+                    icon: const Icon(Icons.picture_in_picture_alt_rounded),
+                    onPressed: _touch(onPip),
+                  ),
+                ],
               ),
             ],
           ),
@@ -128,6 +139,27 @@ class PlayerControlsOverlay extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Subtítulos: con la rueda mientras se piden las pistas, tachado si el video no tiene y relleno
+  /// cuando hay alguno puesto.
+  Widget _captionsButton() {
+    if (subtitles.isLoading) {
+      return const SizedBox.square(
+          dimension: 48,
+          child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))));
+    }
+    return IconButton(
+      tooltip: subtitles.hasNone ? 'Este video no tiene subtítulos' : 'Subtítulos',
+      icon: Icon(
+        subtitles.hasNone
+            ? Icons.closed_caption_disabled_rounded
+            : subtitles.selected != null
+                ? Icons.closed_caption_rounded
+                : Icons.closed_caption_off_rounded,
+      ),
+      onPressed: subtitles.hasNone ? null : _touch(onCaptions),
     );
   }
 

@@ -4,10 +4,13 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../domain/models/subtitle.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
 import '../controllers/player_controls_controller.dart';
 import 'player_controls_overlay.dart';
+import 'subtitle_overlay.dart';
+import 'subtitles_sheet.dart';
 import 'video_surface.dart';
 import 'watch_page.dart';
 
@@ -97,7 +100,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip, _services.fullscreen, _services.queue, _controls]),
+      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip, _services.fullscreen, _services.queue, _services.subtitles, _controls]),
       builder: (context, _) {
         final video = _services.nowPlaying.video;
         if (video == null) return const SizedBox.shrink();
@@ -331,20 +334,59 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
         ignoring: e < 0.8,
         child: Opacity(
           opacity: e,
-          child: PlayerControlsOverlay(
-            player: _services.player,
-            controls: _controls,
-            isFullscreen: fullscreen,
-            padding: widget.systemInsets,
-            onMinimize: () => _settle(false),
-            onPip: _enterPip,
-            onToggleFullscreen: _services.fullscreen.toggle,
-            onPrevious: _services.queue.canGoPrevious ? _services.queue.previous : null,
-            onNext: _services.queue.canGoNext ? _services.queue.next : null,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PlayerControlsOverlay(
+                player: _services.player,
+                controls: _controls,
+                subtitles: _services.subtitles,
+                isFullscreen: fullscreen,
+                padding: widget.systemInsets,
+                onMinimize: () => _settle(false),
+                onCaptions: _openCaptions,
+                onPip: _enterPip,
+                onToggleFullscreen: _services.fullscreen.toggle,
+                onPrevious: _services.queue.canGoPrevious ? _services.queue.previous : null,
+                onNext: _services.queue.canGoNext ? _services.queue.next : null,
+              ),
+              SubtitleOverlay(
+                text: _services.subtitles.lineAt(_services.player.state.position),
+                isFullscreen: fullscreen,
+                controlsVisible: _controls.isVisible,
+                padding: widget.systemInsets,
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  /// Pide las pistas del video y abre la lista de idiomas; si no hay, lo avisa.
+  Future<void> _openCaptions() async {
+    final subtitles = _services.subtitles;
+    await subtitles.loadTracks();
+    if (!mounted) return;
+    final message = subtitles.hasNone
+        ? 'Este video no tiene subtítulos'
+        : !subtitles.tracksLoaded
+            ? subtitles.error ?? 'No se pudieron cargar los subtítulos'
+            : null;
+    if (message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    await showSubtitlesSheet(context, tracks: subtitles.tracks, selected: subtitles.selected, onSelected: _selectSubtitles);
+  }
+
+  /// Pone el idioma elegido; si YouTube no lo da (p. ej. una traducción que rechaza), lo dice.
+  Future<void> _selectSubtitles(SubtitleTrack? track) async {
+    final subtitles = _services.subtitles;
+    await subtitles.select(track);
+    final error = subtitles.error;
+    if (!mounted || error == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   /// Lleva el panel hasta el final del recorrido. El estado se anota ya, para que la ventana
