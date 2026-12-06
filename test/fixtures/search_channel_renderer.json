@@ -1,0 +1,170 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "channelRenderer": {
+           "channelId": "UCECJDeK0MNapZbpaOzxrUPA",
+           "title": {
+            "simpleText": "Luisito Comunica"
+           },
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseId": "UCECJDeK0MNapZbpaOzxrUPA",
+             "canonicalBaseUrl": "/@luisitocomunica"
+            }
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "//yt3.googleusercontent.com/ytc/AIdro_nyXrAAt-FJ5azOAUoNd5Iw0aGQb-_b-SLSOkW0B_N2md4=s88-c-k-c0x00ffffff-no-rj-mo",
+              "width": 88,
+              "height": 88
+             },
+             {
+              "url": "//yt3.googleusercontent.com/ytc/AIdro_nyXrAAt-FJ5azOAUoNd5Iw0aGQb-_b-SLSOkW0B_N2md4=s176-c-k-c0x00ffffff-no-rj-mo",
+              "width": 176,
+              "height": 176
+             }
+            ]
+           },
+           "descriptionSnippet": {
+            "runs": [
+             {
+              "text": "El canal más chido de YouTube "
+             },
+             {
+              "text": "luisitocomunica",
+              "bold": true
+             },
+             {
+              "text": "@wearedw.com."
+             }
+            ]
+           },
+           "shortBylineText": {
+            "runs": [
+             {
+              "text": "Luisito Comunica",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCECJDeK0MNapZbpaOzxrUPA",
+                "canonicalBaseUrl": "/@luisitocomunica"
+               }
+              }
+             }
+            ]
+           },
+           "videoCountText": {
+            "simpleText": "46,1 M de suscriptores"
+           },
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "icon": {
+               "iconType": "CHECK_CIRCLE_THICK"
+              },
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Verificada"
+             }
+            }
+           ],
+           "subscriberCountText": {
+            "simpleText": "@luisitocomunica"
+           },
+           "longBylineText": {
+            "runs": [
+             {
+              "text": "Luisito Comunica",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCECJDeK0MNapZbpaOzxrUPA",
+                "canonicalBaseUrl": "/@luisitocomunica"
+               }
+              }
+             }
+            ]
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "7qGh-XHnuwI",
+           "title": {
+            "runs": [
+             {
+              "text": "Sobreviví a las estafas de MARRUECOS | Vlog 🇲🇦"
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "Sobreviví a las estafas de MARRUECOS | Vlog 🇲🇦 36 minutos"
+             }
+            }
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "36 minutos y 45 segundos"
+             }
+            },
+            "simpleText": "36:45"
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Luisito Comunica",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CJwGENwwGAEiEwjm_rSM272YAxUj7HIJHVabDnnKAQRAtf93",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@luisitocomunica",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCECJDeK0MNapZbpaOzxrUPA",
+                "canonicalBaseUrl": "/@luisitocomunica"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "8,9 millones de visualizaciones"
+             }
+            },
+            "simpleText": "8,9 M de visualizaciones"
+           },
+           "publishedTimeText": {
+            "simpleText": "hace 2 semanas"
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/7qGh-XHnuwI/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDb-widuKH6dcHWtE1QTsPR5NLl5A",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

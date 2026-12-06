@@ -1,8 +1,10 @@
 import '../../domain/models/search_page.dart';
 import '../../domain/models/video_summary.dart';
+import 'channel_card_parser.dart';
 import 'youtube_json.dart';
 
-/// Convierte el JSON de `YouTubeWeb.kt` (búsqueda) en un [SearchPage].
+/// Convierte el JSON de `YouTubeWeb.kt` (búsqueda) en un [SearchPage], con el canal destacado si
+/// la búsqueda empieza por uno.
 class SearchResultParser {
   static SearchPage parse(Map<String, dynamic> json) {
     final items = <VideoSummary>[];
@@ -10,7 +12,7 @@ class SearchResultParser {
       final summary = _toSummary(video);
       if (summary != null) items.add(summary);
     }
-    return SearchPage(items: items, nextToken: YouTubeJson.nextToken(json));
+    return SearchPage(items: items, nextToken: YouTubeJson.nextToken(json), featuredChannel: ChannelCardParser.parse(json));
   }
 
   /// Los directos y estrenos no traen duración y se descartan: no se pueden descargar.

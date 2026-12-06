@@ -1,0 +1,631 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "officialCardViewModel": {
+           "header": {
+            "pageHeaderViewModel": {
+             "title": {
+              "dynamicTextViewModel": {
+               "text": {
+                "content": "Ryan Castro"
+               },
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "image": {
+              "contentPreviewImageViewModel": {
+               "image": {
+                "sources": [
+                 {
+                  "url": "https://yt3.ggpht.com/eN87xIXBFQ1MA67bH8tvSYds4fk5oHKTJSkUNGQCc3ytph15tRAapVl9sLdcPf_vCPDPyc2idbM=s176-c-k-c0x00ffffff-no-rj-mo",
+                  "width": 176,
+                  "height": 176
+                 }
+                ]
+               },
+               "style": "CONTENT_PREVIEW_IMAGE_STYLE_CIRCLE",
+               "layoutMode": "CONTENT_PREVIEW_IMAGE_LAYOUT_MODE_UNKNOWN",
+               "rendererContext": {
+                "accessibilityContext": {
+                 "label": "Ryan Castro"
+                },
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "metadata": {
+              "contentMetadataViewModel": {
+               "metadataRows": [
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "@elcantantedelghetto"
+                   }
+                  }
+                 ]
+                },
+                {
+                 "metadataParts": [
+                  {
+                   "text": {
+                    "content": "4,78 M de suscriptores"
+                   }
+                  },
+                  {
+                   "text": {
+                    "content": "236 vídeos"
+                   }
+                  }
+                 ]
+                }
+               ],
+               "delimiter": "•",
+               "rendererContext": {
+                "commandContext": {
+                 "onTap": {
+                  "innertubeCommand": {
+                   "browseEndpoint": {
+                    "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             "actions": {
+              "flexibleActionsViewModel": {
+               "actionsRows": [
+                {
+                 "actions": [
+                  {
+                   "subscribeButtonViewModel": {
+                    "subscribeButtonContent": {
+                     "buttonText": "Suscribirse",
+                     "accessibilityText": "Suscribirse a Ryan Castro.",
+                     "imageName": "ic_video_youtube",
+                     "subscribeState": {
+                      "key": "EhhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUEgMygB",
+                      "subscribed": false
+                     },
+                     "onTapCommand": {
+                      "innertubeCommand": {
+                       "signInEndpoint": {
+                        "nextEndpoint": {
+                         "subscribeEndpoint": {
+                          "channelIds": [
+                           "UCU4Zw6BTodIqGYUpvlaLD5A"
+                          ],
+                          "params": "EgIIDRgA"
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "unsubscribeButtonContent": {
+                     "buttonText": "Suscrito/a",
+                     "accessibilityText": "Anular suscripción a Ryan Castro.",
+                     "imageName": "ic_video_youtube",
+                     "subscribeState": {
+                      "key": "EhhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUEgMygB",
+                      "subscribed": true
+                     },
+                     "onTapCommand": {
+                      "innertubeCommand": {
+                       "signalServiceEndpoint": {
+                        "signal": "CLIENT_SIGNAL",
+                        "actions": [
+                         {
+                          "openPopupAction": {
+                           "popup": {
+                            "confirmDialogRenderer": {
+                             "dialogMessages": [
+                              {
+                               "runs": [
+                                {
+                                 "text": "¿Anular tu suscripción a "
+                                },
+                                {
+                                 "text": "Ryan Castro"
+                                },
+                                {
+                                 "text": "?"
+                                }
+                               ]
+                              }
+                             ],
+                             "confirmButton": {
+                              "buttonRenderer": {
+                               "style": "STYLE_BLUE_TEXT",
+                               "size": "SIZE_DEFAULT",
+                               "isDisabled": false,
+                               "text": {
+                                "runs": [
+                                 {
+                                  "text": "Anular suscripción"
+                                 }
+                                ]
+                               },
+                               "serviceEndpoint": {
+                                "unsubscribeEndpoint": {
+                                 "channelIds": [
+                                  "UCU4Zw6BTodIqGYUpvlaLD5A"
+                                 ],
+                                 "params": "CgIIDRgA"
+                                }
+                               },
+                               "accessibility": {
+                                "label": "Anular suscripción"
+                               }
+                              }
+                             },
+                             "cancelButton": {
+                              "buttonRenderer": {
+                               "style": "STYLE_TEXT",
+                               "size": "SIZE_DEFAULT",
+                               "isDisabled": false,
+                               "text": {
+                                "runs": [
+                                 {
+                                  "text": "Cancelar"
+                                 }
+                                ]
+                               },
+                               "accessibility": {
+                                "label": "Cancelar"
+                               }
+                              }
+                             },
+                             "primaryIsCancel": false
+                            }
+                           },
+                           "popupType": "DIALOG"
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    },
+                    "stateEntityStoreKey": "EhhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUEgMygB",
+                    "disableNotificationBell": false,
+                    "buttonStyle": {
+                     "unsubscribedStateStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_UNSUBSCRIBED_STATE_STYLE_UNKNOWN",
+                     "subscribedStateStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_SUBSCRIBED_STATE_STYLE_UNKNOWN",
+                     "subscribeButtonAnimationStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_ANIMATION_STYLE_CAIRO"
+                    },
+                    "isSignedOut": true,
+                    "backgroundStyle": "SUBSCRIBE_BUTTON_VIEW_MODEL_BACKGROUND_STYLE_COLOR_SAMPLED",
+                    "disableSubscribeButton": false,
+                    "onShowSubscriptionOptions": {
+                     "innertubeCommand": {
+                      "showSheetCommand": {
+                       "panelLoadingStrategy": {
+                        "inlineContent": {
+                         "sheetViewModel": {
+                          "content": {
+                           "listViewModel": {
+                            "listItems": [
+                             {
+                              "listItemViewModel": {
+                               "title": {
+                                "content": "Personalizadas"
+                               },
+                               "leadingImage": {
+                                "sources": [
+                                 {
+                                  "clientResource": {
+                                   "imageName": "NOTIFICATIONS_NONE"
+                                  }
+                                 }
+                                ]
+                               },
+                               "isDisabled": false,
+                               "isSelected": true,
+                               "selectionStyle": "LIST_ITEM_SELECTION_STYLE_DEFAULT",
+                               "rendererContext": {
+                                "commandContext": {
+                                 "onTap": {
+                                  "innertubeCommand": {
+                                   "modifyChannelNotificationPreferenceEndpoint": {
+                                    "params": "ChhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUESAggBGAAgBFIGCgIIDRgA"
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             },
+                             {
+                              "listItemViewModel": {
+                               "title": {
+                                "content": "Ninguna"
+                               },
+                               "leadingImage": {
+                                "sources": [
+                                 {
+                                  "clientResource": {
+                                   "imageName": "NOTIFICATIONS_OFF"
+                                  }
+                                 }
+                                ]
+                               },
+                               "isDisabled": false,
+                               "isSelected": false,
+                               "selectionStyle": "LIST_ITEM_SELECTION_STYLE_DEFAULT",
+                               "rendererContext": {
+                                "commandContext": {
+                                 "onTap": {
+                                  "innertubeCommand": {
+                                   "modifyChannelNotificationPreferenceEndpoint": {
+                                    "params": "ChhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUESAggDGAAgBFIGCgIIDRgA"
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             },
+                             {
+                              "listItemViewModel": {
+                               "title": {
+                                "content": "Anular suscripción"
+                               },
+                               "leadingImage": {
+                                "sources": [
+                                 {
+                                  "clientResource": {
+                                   "imageName": "PERSON_MINUS"
+                                  }
+                                 }
+                                ]
+                               },
+                               "isDisabled": false,
+                               "rendererContext": {
+                                "commandContext": {
+                                 "onTap": {
+                                  "innertubeCommand": {
+                                   "signalServiceEndpoint": {
+                                    "signal": "CLIENT_SIGNAL",
+                                    "actions": [
+                                     {
+                                      "openPopupAction": {
+                                       "popup": {
+                                        "confirmDialogRenderer": {
+                                         "dialogMessages": [
+                                          {
+                                           "runs": [
+                                            {
+                                             "text": "¿Anular tu suscripción a "
+                                            },
+                                            {
+                                             "text": "Ryan Castro"
+                                            },
+                                            {
+                                             "text": "?"
+                                            }
+                                           ]
+                                          }
+                                         ],
+                                         "confirmButton": {
+                                          "buttonRenderer": {
+                                           "style": "STYLE_BLUE_TEXT",
+                                           "size": "SIZE_DEFAULT",
+                                           "isDisabled": false,
+                                           "text": {
+                                            "runs": [
+                                             {
+                                              "text": "Anular suscripción"
+                                             }
+                                            ]
+                                           },
+                                           "serviceEndpoint": {
+                                            "unsubscribeEndpoint": {
+                                             "channelIds": [
+                                              "UCU4Zw6BTodIqGYUpvlaLD5A"
+                                             ],
+                                             "params": "CgIIDRgA"
+                                            }
+                                           },
+                                           "accessibility": {
+                                            "label": "Anular suscripción"
+                                           }
+                                          }
+                                         },
+                                         "cancelButton": {
+                                          "buttonRenderer": {
+                                           "style": "STYLE_TEXT",
+                                           "size": "SIZE_DEFAULT",
+                                           "isDisabled": false,
+                                           "text": {
+                                            "runs": [
+                                             {
+                                              "text": "Cancelar"
+                                             }
+                                            ]
+                                           },
+                                           "accessibility": {
+                                            "label": "Cancelar"
+                                           }
+                                          }
+                                         },
+                                         "primaryIsCancel": false
+                                        }
+                                       },
+                                       "popupType": "DIALOG"
+                                      }
+                                     }
+                                    ]
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            ]
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "channelId": "UCU4Zw6BTodIqGYUpvlaLD5A",
+                    "enableSubscribeButtonPostClickAnimation": true,
+                    "notificationStateEntityStoreKeys": {
+                     "subsNotificationStateKey": "EhhVQ1U0Wnc2QlRvZElxR1lVcHZsYUxENUEgjAEoAQ%3D%3D"
+                    },
+                    "bellAccessibilityData": {
+                     "offLabel": "Actualmente no recibes notificaciones. Toca el icono para cambiar la configuración de las notificaciones que recibes de Ryan Castro.",
+                     "allLabel": "Actualmente recibes todas las notificaciones. Toca el icono para cambiar la configuración de las notificaciones que recibes de Ryan Castro.",
+                     "occasionalLabel": "Actualmente recibes notificaciones personalizadas. Toca el icono para cambiar la configuración de las notificaciones que recibes de Ryan Castro.",
+                     "disabledLabel": "Las notificaciones de YouTube están desactivadas. Toca el botón para cambiar la configuración de las notificaciones."
+                    }
+                   }
+                  },
+                  {
+                   "buttonViewModel": {
+                    "title": "Ver canal",
+                    "onTap": {
+                     "innertubeCommand": {
+                      "browseEndpoint": {
+                       "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A",
+                       "canonicalBaseUrl": "/@elcantantedelghetto"
+                      }
+                     }
+                    },
+                    "style": "BUTTON_VIEW_MODEL_STYLE_CUSTOM",
+                    "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+                    "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+                    "customBorderColor": 1072882890,
+                    "customFontColor": 4294636000,
+                    "customDarkThemeBorderColor": 1072882890,
+                    "customDarkThemeFontColor": 4294636000
+                   }
+                  },
+                  {
+                   "buttonViewModel": {
+                    "iconName": "MIX",
+                    "title": "Mix",
+                    "onTap": {
+                     "innertubeCommand": {
+                      "watchEndpoint": {
+                       "videoId": "pKKg8caaELA",
+                       "playlistId": "RDEMjrdGtQ3ZmSdThQhRGLVp8g",
+                       "params": "OALAAQE%3D",
+                       "continuePlayback": true,
+                       "watchEndpointSupportedOnesieConfig": {
+                        "html5PlaybackOnesieConfig": {
+                         "commonConfig": {
+                          "url": "https://rr1---sn-hv8pnu5gjv-c59e.googlevideo.com/initplayback?source=youtube&oeis=1&c=WEB&oad=3200&ovd=3200&oaad=11000&oavd=11000&ocs=700&oewis=1&oputc=1&epbp=1&msp=1&odepv=1&id=a4a2a0f1c69a10b0&ip=179.33.226.120&initcwndbps=1285625&mt=1796522725&oweuc="
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "style": "BUTTON_VIEW_MODEL_STYLE_CUSTOM",
+                    "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+                    "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+                    "customBorderColor": 1072882890,
+                    "customFontColor": 4294636000,
+                    "customDarkThemeBorderColor": 1072882890,
+                    "customDarkThemeFontColor": 4294636000
+                   }
+                  },
+                  {
+                   "buttonViewModel": {
+                    "iconName": "YOUTUBE_MUSIC_MONOCHROME_CAIRO",
+                    "title": "YouTube Music",
+                    "onTap": {
+                     "innertubeCommand": {
+                      "urlEndpoint": {
+                       "url": "https://music.youtube.com/channel/UCDxiGGtBV3CQiE-NKLEFgUg?ybp=mgYiCiASHhIaUkRBT2pyZEd0UTNabVNkVGhRaFJHTFZwOGcYAQ%253D%253D"
+                      }
+                     }
+                    },
+                    "style": "BUTTON_VIEW_MODEL_STYLE_CUSTOM",
+                    "type": "BUTTON_VIEW_MODEL_TYPE_OUTLINE",
+                    "buttonSize": "BUTTON_VIEW_MODEL_SIZE_DEFAULT",
+                    "customBorderColor": 1072882890,
+                    "customFontColor": 4294636000,
+                    "customDarkThemeBorderColor": 1072882890,
+                    "customDarkThemeFontColor": 4294636000
+                   }
+                  }
+                 ]
+                }
+               ]
+              }
+             },
+             "background": {
+              "cinematicContainerViewModel": {
+               "backgroundImageConfig": {
+                "image": {
+                 "sources": [
+                  {
+                   "url": "https://yt3.googleusercontent.com/JP-b6P_XaKQlQjIzx-nwd0IRexVfAhlwPCjVUJ1uSW5ABv30LRtsueuZQwqkqdzxZ6Wi_XDGHiG58g=w600-h176-p",
+                   "width": 600,
+                   "height": 176
+                  }
+                 ]
+                }
+               },
+               "presentationStyle": "CINEMATIC_CONTAINER_PRESENTATION_STYLE_GRADUAL_BLURRED",
+               "gradualBlurConfig": {
+                "startPercentage": 0.25,
+                "stopPercentage": 0.8,
+                "blurRadius": 10
+               },
+               "fadeToThemeConfig": {
+                "lightThemeStartColor": 14535596,
+                "darkThemeStartColor": 6113832,
+                "midMarkerPosition": 0.55,
+                "midMarkerOpacity": 0.67,
+                "imageOpacity": 0,
+                "lightThemeEndColor": 4292725676,
+                "darkThemeEndColor": 4284303912
+               }
+              }
+             },
+             "rendererContext": {
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A"
+                 }
+                }
+               }
+              }
+             }
+            }
+           },
+           "backgroundColor": {
+            "lightTheme": 4292725676,
+            "darkTheme": 4284303912
+           },
+           "forceDarkTheme": true,
+           "baseBackgroundColor": {
+            "lightTheme": 4294966000,
+            "darkTheme": 4280029954
+           },
+           "reducedHeight": true,
+           "rendererContext": {
+            "commandContext": {
+             "onTap": {
+              "innertubeCommand": {
+               "browseEndpoint": {
+                "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A"
+               }
+              }
+             }
+            }
+           }
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "W069xaYzf2o",
+           "title": {
+            "runs": [
+             {
+              "text": "Ryan Castro \"Richy\" & SOG - MODITA ANTIGUA (Video Oficial)"
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "Ryan Castro \"Richy\" & SOG - MODITA ANTIGUA (Video Oficial) 3 minutos y 18 segundos"
+             }
+            }
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "3 minutos y 18 segundos"
+             }
+            },
+            "simpleText": "3:18"
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Ryan Castro",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CI4EENwwGAEiEwiD4N2L272YAxV5XkIHHdQwLxnKAQTiwlTv",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/channel/UCU4Zw6BTodIqGYUpvlaLD5A",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCU4Zw6BTodIqGYUpvlaLD5A",
+                "canonicalBaseUrl": "/channel/UCU4Zw6BTodIqGYUpvlaLD5A"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "4,6 millones de visualizaciones"
+             }
+            },
+            "simpleText": "4,6 M de visualizaciones"
+           },
+           "publishedTimeText": {
+            "simpleText": "hace 4 días"
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/W069xaYzf2o/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLAmxkp_vnr_6Xi5cXBYHP5NRjl0pA",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}

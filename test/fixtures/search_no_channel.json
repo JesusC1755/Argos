@@ -1,0 +1,197 @@
+{
+ "contents": {
+  "twoColumnSearchResultsRenderer": {
+   "primaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "gridShelfViewModel": {
+           "contents": [
+            {
+             "shortsLockupViewModel": "…"
+            },
+            {
+             "shortsLockupViewModel": "…"
+            }
+           ],
+           "header": {
+            "sectionHeaderViewModel": {
+             "headline": "…",
+             "leadingAccessory": "…"
+            }
+           },
+           "contentAspectRatio": "GRID_SHELF_CONTENT_ASPECT_RATIO_TWO_BY_THREE",
+           "enableVerticalExpansion": true,
+           "showMoreButton": {},
+           "showLessButton": {},
+           "minCollapsedItemCount": 10
+          }
+         },
+         {
+          "videoRenderer": {
+           "videoId": "P-2JOVpPZQw",
+           "title": {
+            "runs": [
+             {
+              "text": "Esta es la receta más fácil, rápida y barata que te encantará."
+             }
+            ],
+            "accessibility": {
+             "accessibilityData": {
+              "label": "Esta es la receta más fácil, rápida y barata que te encantará. 3 minutos y 2 segundos"
+             }
+            }
+           },
+           "lengthText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "3 minutos y 2 segundos"
+             }
+            },
+            "simpleText": "3:02"
+           },
+           "ownerText": {
+            "runs": [
+             {
+              "text": "Super Gustoso",
+              "navigationEndpoint": {
+               "clickTrackingParams": "CL8CENwwGAIiEwjXtr6N272YAxWU2mMGHX1VJeHKAQSIQcUd",
+               "commandMetadata": {
+                "webCommandMetadata": {
+                 "url": "/@SuperGustoso",
+                 "webPageType": "WEB_PAGE_TYPE_CHANNEL",
+                 "rootVe": 3611,
+                 "apiUrl": "/youtubei/v1/browse"
+                }
+               },
+               "browseEndpoint": {
+                "browseId": "UCL_smJuNt6azoungChEf_7g",
+                "canonicalBaseUrl": "/@SuperGustoso"
+               }
+              }
+             }
+            ]
+           },
+           "shortViewCountText": {
+            "accessibility": {
+             "accessibilityData": {
+              "label": "9,6 millones de visualizaciones"
+             }
+            },
+            "simpleText": "9,6 M de visualizaciones"
+           },
+           "publishedTimeText": {
+            "simpleText": "hace 4 años"
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://i.ytimg.com/vi/P-2JOVpPZQw/hq720.jpg?sqp=-oaymwEcCNAFEJQDSFXyq4qpAw4IARUAAIhCGAFwAcABBg==&rs=AOn4CLDpKaudcRtYeO9f-qMtaD2-QlFNmg",
+              "width": 720,
+              "height": 404
+             }
+            ]
+           }
+          }
+         },
+         {
+          "channelRenderer": {
+           "channelId": "UCVf-uzV0XR-3DLtRs1sg6Og",
+           "title": {
+            "simpleText": "Anna recetasfaciles"
+           },
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseId": "UCVf-uzV0XR-3DLtRs1sg6Og",
+             "canonicalBaseUrl": "/@Annarecetasfaciles"
+            }
+           },
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "//yt3.ggpht.com/Qp2VJMIum6AmpgiyF-CDDE77NgBjdiZRzX5JRiaquHzgTzdrfPUCc6qg9PQfhU26je30e9Xq=s88-c-k-c0x00ffffff-no-rj-mo",
+              "width": 88,
+              "height": 88
+             },
+             {
+              "url": "//yt3.ggpht.com/Qp2VJMIum6AmpgiyF-CDDE77NgBjdiZRzX5JRiaquHzgTzdrfPUCc6qg9PQfhU26je30e9Xq=s176-c-k-c0x00ffffff-no-rj-mo",
+              "width": 176,
+              "height": 176
+             }
+            ]
+           },
+           "descriptionSnippet": {
+            "runs": [
+             {
+              "text": "Recetas",
+              "bold": true
+             },
+             {
+              "text": " de cocina "
+             },
+             {
+              "text": "fáciles",
+              "bold": true
+             },
+             {
+              "text": "."
+             }
+            ]
+           },
+           "shortBylineText": {
+            "runs": [
+             {
+              "text": "Anna recetasfaciles",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCVf-uzV0XR-3DLtRs1sg6Og",
+                "canonicalBaseUrl": "/@Annarecetasfaciles"
+               }
+              }
+             }
+            ]
+           },
+           "videoCountText": {
+            "simpleText": "5,37 M de suscriptores"
+           },
+           "ownerBadges": [
+            {
+             "metadataBadgeRenderer": {
+              "icon": {
+               "iconType": "CHECK_CIRCLE_THICK"
+              },
+              "style": "BADGE_STYLE_TYPE_VERIFIED",
+              "tooltip": "Verificada"
+             }
+            }
+           ],
+           "subscriberCountText": {
+            "simpleText": "@Annarecetasfaciles"
+           },
+           "longBylineText": {
+            "runs": [
+             {
+              "text": "Anna recetasfaciles",
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseId": "UCVf-uzV0XR-3DLtRs1sg6Og",
+                "canonicalBaseUrl": "/@Annarecetasfaciles"
+               }
+              }
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   }
+  }
+ }
+}
