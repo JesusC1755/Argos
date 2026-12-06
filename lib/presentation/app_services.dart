@@ -18,6 +18,7 @@ import 'controllers/fullscreen_controller.dart';
 import 'controllers/new_videos_controller.dart';
 import 'controllers/now_playing_controller.dart';
 import 'controllers/pip_controller.dart';
+import 'controllers/playback_queue_controller.dart';
 import 'controllers/player_controller.dart';
 import 'controllers/search_history_controller.dart';
 import 'controllers/subscriptions_controller.dart';
@@ -43,6 +44,7 @@ class AppServices {
   final NewVideosController newVideos;
   final VideoDetailsController videoDetails;
   final FullscreenController fullscreen;
+  final PlaybackQueueController queue;
 
   AppServices._({
     required this.search,
@@ -60,6 +62,7 @@ class AppServices {
     required this.newVideos,
     required this.videoDetails,
     required this.fullscreen,
+    required this.queue,
   });
 
   /// Abre la base local y crea los motores y controladores. Los datos se leen con [load].
@@ -73,6 +76,7 @@ class AppServices {
     final player = PlayerController(engine: NativePlayerEngine());
     final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
     final nowPlaying = NowPlayingController(player: player, downloads: downloads, history: watchHistory);
+    final videoDetails = VideoDetailsController(engine: NativeVideoDetailsEngine(), nowPlaying: nowPlaying);
     return AppServices._(
       search: NativeSearchEngine(),
       channels: channels,
@@ -87,8 +91,9 @@ class AppServices {
       subscriptions: subscriptions,
       feed: feed,
       newVideos: NewVideosController(feed: feed),
-      videoDetails: VideoDetailsController(engine: NativeVideoDetailsEngine(), nowPlaying: nowPlaying),
+      videoDetails: videoDetails,
       fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
+      queue: PlaybackQueueController(nowPlaying: nowPlaying, videoDetails: videoDetails),
     );
   }
 
@@ -102,6 +107,7 @@ class AppServices {
         subscriptions.load(),
         newVideos.load(),
         pip.load(),
+        queue.load(),
         updates.checkOnStartup(),
       ]);
 }
