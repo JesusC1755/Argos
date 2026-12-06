@@ -1,0 +1,164 @@
+{
+ "captionTracks": [
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=de-DE",
+   "name": {
+    "runs": [
+     {
+      "text": "Alemán (Alemania)"
+     }
+    ]
+   },
+   "vssId": ".de-DE",
+   "languageCode": "de-DE",
+   "isTranslatable": true,
+   "trackName": ""
+  },
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=es-419",
+   "name": {
+    "runs": [
+     {
+      "text": "Español (Latinoamérica)"
+     }
+    ]
+   },
+   "vssId": ".es-419",
+   "languageCode": "es-419",
+   "isTranslatable": true,
+   "trackName": ""
+  },
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en",
+   "name": {
+    "runs": [
+     {
+      "text": "Inglés"
+     }
+    ]
+   },
+   "vssId": ".en",
+   "languageCode": "en",
+   "isTranslatable": true,
+   "trackName": ""
+  },
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en&kind=asr",
+   "name": {
+    "runs": [
+     {
+      "text": "Inglés (generados automáticamente)"
+     }
+    ]
+   },
+   "vssId": "a.en",
+   "languageCode": "en",
+   "kind": "asr",
+   "isTranslatable": true,
+   "trackName": ""
+  },
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=ja",
+   "name": {
+    "runs": [
+     {
+      "text": "Japonés"
+     }
+    ]
+   },
+   "vssId": ".ja",
+   "languageCode": "ja",
+   "isTranslatable": true,
+   "trackName": ""
+  },
+  {
+   "baseUrl": "https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=pt-BR",
+   "name": {
+    "runs": [
+     {
+      "text": "Portugués (Brasil)"
+     }
+    ]
+   },
+   "vssId": ".pt-BR",
+   "languageCode": "pt-BR",
+   "isTranslatable": true,
+   "trackName": ""
+  }
+ ],
+ "translationLanguages": [
+  {
+   "languageCode": "af",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Afrikáans"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "de",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Alemán"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "es",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Español"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "fr",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Francés"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "pt-PT",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Portugués (Portugal)"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "zh-Hans",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Chino (simplificado)"
+     }
+    ]
+   }
+  },
+  {
+   "languageCode": "fr",
+   "languageName": {
+    "runs": [
+     {
+      "text": "Francés"
+     }
+    ]
+   }
+  }
+ ],
+ "defaultTranslationSourceTrackIndices": [
+  2
+ ]
+}

@@ -165,6 +165,8 @@ class MainActivity : FlutterActivity() {
                 "searchMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.searchMore(it) }
                 "suggestions" -> runWebRequest(call.argument<String>("query"), result) { YouTubeSuggestions.fetch(it) }
                 "watchNext" -> runWebRequest(call.argument<String>("videoId"), result) { YouTubeWeb.watchNext(it) }
+                "subtitleTracks" -> runWebRequest(call.argument<String>("videoId"), result) { YouTubeSubtitles.tracks(it) }
+                "subtitleVtt" -> runWebRequest(call.argument<String>("url"), result) { YouTubeSubtitles.vtt(it) }
                 "watchMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.watchMore(it) }
                 "channelVideos" -> runWebRequest(call.argument<String>("channelId"), result) { YouTubeWeb.channelVideos(it) }
                 "channelMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.channelMore(it) }
