@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:argos/infrastructure/youtube/watch_next_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -70,5 +73,43 @@ void main() {
   test('una respuesta sin canal da null', () {
     expect(WatchNextParser.parse({'contents': {}}), isNull);
     expect(WatchNextParser.parse(_response(owner: {'title': {'simpleText': 'Sin id'}})), isNull);
+  });
+
+  group('videos relacionados', () {
+    /// Respuesta real de `next` con el dueño del video añadido y tres recomendados.
+    Map<String, dynamic> realResponse() {
+      final json = jsonDecode(File('test/fixtures/watch_next_related.json').readAsStringSync()) as Map<String, dynamic>;
+      final results = (json['contents'] as Map)['twoColumnWatchNextResults'] as Map;
+      results['results'] = _response()['contents']['twoColumnWatchNextResults']['results'];
+      return json;
+    }
+
+    test('lee los recomendados en el orden de YouTube', () {
+      final related = WatchNextParser.parse(realResponse())!.related;
+      expect(related.map((v) => v.id), ['qwrrpBc7xWA', 'hwg3hkOumb8', 'JmcA9LIIXWw']);
+      expect(related.first.title, 'Sandra - Maria Magdalena (Official Music Video)');
+      expect(related.first.channel, 'Sandra Lauer Cretu Official');
+      expect(related.first.duration, const Duration(minutes: 3, seconds: 56));
+      expect(related.first.thumbnailUrl, startsWith('https://i.ytimg.com/vi/qwrrpBc7xWA/'));
+    });
+
+    test('las vistas y la fecha se leen con su unidad', () {
+      final video = WatchNextParser.parse(realResponse())!.related[1];
+      expect(video.channel, 'MiVa Dj');
+      expect(video.viewsText, '86 visualizaciones');
+      expect(video.publishedText, 'hace 4 h');
+    });
+
+    test('se descarta lo que no es un video o no tiene duración', () {
+      final json = realResponse();
+      final results = ((json['contents'] as Map)['twoColumnWatchNextResults'] as Map)['secondaryResults']['secondaryResults']['results'] as List;
+      (results[0]['lockupViewModel'] as Map)['contentType'] = 'LOCKUP_CONTENT_TYPE_PLAYLIST';
+      (results[1]['lockupViewModel'] as Map).remove('contentImage');
+      expect(WatchNextParser.parse(json)!.related.map((v) => v.id), ['JmcA9LIIXWw']);
+    });
+
+    test('sin columna de recomendados la lista queda vacía', () {
+      expect(WatchNextParser.parse(_response())!.related, isEmpty);
+    });
   });
 }

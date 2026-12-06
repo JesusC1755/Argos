@@ -1,13 +1,47 @@
 import '../../domain/models/channel_info.dart';
 import '../../domain/models/video_details.dart';
+import '../../domain/models/video_summary.dart';
+import 'lockup_video.dart';
 import 'youtube_json.dart';
 
-/// Convierte la respuesta de `YouTubeWeb.watchNext` en los datos del video.
+/// Convierte la respuesta de `YouTubeWeb.watchNext` en los datos del video: su canal y los videos relacionados.
 class WatchNextParser {
   /// Null si la respuesta no trae el canal.
   static VideoDetails? parse(Map<String, dynamic> json) {
     final channel = _channel(_owner(json));
-    return channel == null ? null : VideoDetails(channel: channel);
+    return channel == null ? null : VideoDetails(channel: channel, related: _related(json));
+  }
+
+  /// Los videos de la columna de recomendados. Se descartan los directos, estrenos y todo lo que
+  /// no es un video (listas, mixes, canales).
+  static List<VideoSummary> _related(Map<String, dynamic> json) {
+    final column = YouTubeJson.collect(json, 'secondaryResults').firstOrNull;
+    return [
+      for (final lockup in YouTubeJson.collect(column, 'lockupViewModel'))
+        if (_toSummary(lockup) case final video?) video,
+    ];
+  }
+
+  static VideoSummary? _toSummary(Map lockup) {
+    if (!LockupVideo.isVideo(lockup)) return null;
+    final id = lockup['contentId'];
+    final title = LockupVideo.title(lockup);
+    final duration = LockupVideo.duration(lockup);
+    if (id is! String || title == null || duration == null) return null;
+
+    final channel = LockupVideo.rowTexts(lockup, 0);
+    // Las vistas se leen con su unidad («86 visualizaciones», no «86»); la fecha ya es clara.
+    final views = LockupVideo.rowTexts(lockup, 1, preferLabels: true);
+    final published = LockupVideo.rowTexts(lockup, 1);
+    return VideoSummary(
+      id: id,
+      title: title,
+      channel: channel.firstOrNull ?? '',
+      duration: duration,
+      viewsText: views.firstOrNull,
+      publishedText: published.length > 1 ? published[1] : null,
+      thumbnailUrl: LockupVideo.thumbnailUrl(lockup),
+    );
   }
 
   /// El dueño del video: el que cuelga de la información secundaria; si YouTube cambia la ruta,
