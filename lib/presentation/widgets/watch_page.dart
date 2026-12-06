@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
 import 'channel_row.dart';
 import 'download_sheet.dart';
+import 'description_sheet.dart';
 import 'download_status_card.dart';
 import 'quality_sheet.dart';
 import 'share_sheet.dart';
+import 'video_title_header.dart';
 
 /// Lo que va debajo del video cuando se ve en grande: título, canal con su botón
 /// Suscribirse, calidad, botón de descarga y su progreso. [bottomPadding] deja libre el hueco de los botones del sistema.
@@ -39,7 +40,7 @@ class WatchPage extends StatelessWidget {
           padding: EdgeInsets.only(bottom: bottomPadding),
           children: [
             if (player.state.error != null) _PlaybackError(player.state.error!),
-            _Details(video: video, info: info),
+            _title(context, info),
             _channel(),
             if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
             _actions(context, info),
@@ -68,6 +69,32 @@ class WatchPage extends StatelessWidget {
       subscribed: channel == null ? null : services.subscriptions.isSubscribed(channel.id),
       onOpen: channelId == null ? null : () => onOpenChannel(channelId),
       onToggleSubscription: channel == null ? null : () => services.subscriptions.toggle(channel),
+    );
+  }
+
+  /// Título con vistas y fecha. Si el video tiene descripción, tocarlo la abre, como en YouTube.
+  Widget _title(BuildContext context, MediaInfo? info) {
+    final title = info?.title ?? video.title;
+    final stats = [video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+    final description = services.videoDetails.details?.description;
+    final messenger = ScaffoldMessenger.of(context);
+    return VideoTitleHeader(
+      title: title,
+      stats: stats,
+      onTap: description == null
+          ? null
+          : () => showDescriptionSheet(
+                context,
+                title: title,
+                description: description,
+                onSeek: services.player.seekTo,
+                onOpenLink: (url) async {
+                  if (!await services.links.open(url)) {
+                    messenger.showSnackBar(const SnackBar(content: Text('No se pudo abrir el enlace')));
+                  }
+                },
+                onOpenChannel: onOpenChannel,
+              ),
     );
   }
 
@@ -124,32 +151,6 @@ class _PlaybackError extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Padding(padding: const EdgeInsets.all(8), child: Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)));
-}
-
-class _Details extends StatelessWidget {
-  final VideoSummary video;
-  final MediaInfo? info;
-
-  const _Details({required this.video, required this.info});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final details = [video.viewsText, video.publishedText].whereType<String>().where((s) => s.isNotEmpty);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(info?.title ?? video.title, style: theme.textTheme.titleMedium),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(details.join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted)),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 class _ErrorText extends StatelessWidget {
