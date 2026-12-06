@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/formatters.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
@@ -10,7 +9,7 @@ import 'download_sheet.dart';
 import 'download_status_card.dart';
 import 'quality_sheet.dart';
 
-/// Lo que va debajo del video cuando se ve en grande: barra de posición, título, canal con su botón
+/// Lo que va debajo del video cuando se ve en grande: título, canal con su botón
 /// Suscribirse, calidad, botón de descarga y su progreso. [bottomPadding] deja libre el hueco de los botones del sistema.
 class WatchPage extends StatelessWidget {
   final AppServices services;
@@ -38,7 +37,7 @@ class WatchPage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.only(bottom: bottomPadding),
           children: [
-            _Controls(services: services),
+            if (player.state.error != null) _PlaybackError(player.state.error!),
             _Details(video: video, info: info),
             _channel(),
             if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
@@ -102,41 +101,15 @@ class WatchPage extends StatelessWidget {
   }
 }
 
-/// Error de reproducción, barra de posición y play/pausa.
-class _Controls extends StatelessWidget {
-  final AppServices services;
+/// Error de reproducción, si lo hay; los controles van sobre el video.
+class _PlaybackError extends StatelessWidget {
+  final String message;
 
-  const _Controls({required this.services});
+  const _PlaybackError(this.message);
 
   @override
-  Widget build(BuildContext context) {
-    final player = services.player;
-    final state = player.state;
-    final max = state.duration.inMilliseconds.toDouble();
-    return Column(
-      children: [
-        if (state.error != null)
-          Padding(padding: const EdgeInsets.all(8), child: Text(state.error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-        Slider(
-          value: state.position.inMilliseconds.toDouble().clamp(0, max > 0 ? max : 1),
-          max: max > 0 ? max : 1,
-          onChanged: max > 0 ? (v) => player.seekTo(Duration(milliseconds: v.round())) : null,
-        ),
-        Row(
-          children: [
-            IconButton(
-              icon: Icon(state.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-              onPressed: player.hasVideo ? player.togglePlayPause : null,
-            ),
-            Text(
-              '${Formatters.formatDuration(state.position.inSeconds)} / ${Formatters.formatDuration(state.duration.inSeconds)}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.all(8), child: Text(message, style: TextStyle(color: Theme.of(context).colorScheme.error)));
 }
 
 class _Details extends StatelessWidget {

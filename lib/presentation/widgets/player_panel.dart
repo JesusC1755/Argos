@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
+import '../controllers/player_controls_controller.dart';
+import 'player_controls_overlay.dart';
 import 'video_surface.dart';
 import 'watch_page.dart';
 
@@ -67,6 +69,8 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// Verdadero mientras el dedo arrastra la tarjeta (y no el video grande).
   bool _movingCard = false;
 
+  late final PlayerControlsController _controls = PlayerControlsController(player: widget.services.player);
+
   AppServices get _services => widget.services;
   AnimationController get _expansion => widget.expansion;
 
@@ -80,6 +84,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   void dispose() {
     _expansion.removeStatusListener(_onExpansionStatus);
     _release.dispose();
+    _controls.dispose();
     super.dispose();
   }
 
@@ -92,7 +97,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip]),
+      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip, _services.fullscreen, _controls]),
       builder: (context, _) {
         final video = _services.nowPlaying.video;
         if (video == null) return const SizedBox.shrink();
@@ -121,13 +126,15 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   }
 
   Widget _panel(BuildContext context, VideoSummary video, Size size) {
-    final e = _expansion.value;
+    final fullscreen = _services.fullscreen.isFullscreen;
+    final e = fullscreen ? 1.0 : _expansion.value;
     final insets = widget.systemInsets;
 
-    // Rectángulo del video en pantalla completa y en la tarjeta; el actual está entre los dos.
+    // Rectángulo del video en grande y en la tarjeta; el actual está entre los dos. En pantalla
+    // completa el video ocupa todo y se ajusta a su proporción dentro.
     final fullWidth = size.width;
-    final fullHeight = fullWidth / PlayerPanel._videoAspect;
-    final fullTop = insets.top;
+    final fullHeight = fullscreen ? size.height : fullWidth / PlayerPanel._videoAspect;
+    final fullTop = fullscreen ? 0.0 : insets.top;
     final cardWidth = min(size.width * PlayerPanel._cardWidthFraction, PlayerPanel._cardMaxWidth);
     final cardHeight = cardWidth / PlayerPanel._videoAspect;
     final cardSize = Size(cardWidth, cardHeight);
@@ -144,8 +151,9 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
 
     return Stack(
       children: [
-        if (e > 0) Positioned.fill(child: Opacity(opacity: e, child: const ColoredBox(color: AppTheme.background))),
         if (e > 0)
+          Positioned.fill(child: Opacity(opacity: e, child: ColoredBox(color: fullscreen ? Colors.black : AppTheme.background))),
+        if (e > 0 && !fullscreen)
           Positioned(
             left: 0,
             right: 0,
@@ -171,6 +179,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           height: height,
           child: _gestures(
             e: e,
+            fullscreen: fullscreen,
             travel: travel,
             size: size,
             cardSize: cardSize,
@@ -198,7 +207,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           ),
         ),
         if (e < 1) _cardControls(e, Rect.fromLTWH(left, top, width, height)),
-        if (e > 0) _fullControls(e, Rect.fromLTWH(left, top, width, height)),
+        if (e > 0) _fullControls(e, Rect.fromLTWH(left, top, width, height), fullscreen),
       ],
     );
   }
@@ -207,15 +216,17 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// arrastrarla la mueve libremente y al soltar va a la esquina más cercana; tocarla amplía el video.
   Widget _gestures({
     required double e,
+    required bool fullscreen,
     required double travel,
     required Size size,
     required Size cardSize,
     required Widget child,
   }) {
+    final onTap = e < 0.5 ? () => _settle(true) : _controls.toggle;
+    // En pantalla completa solo se toca: no hay nada que arrastrar.
+    if (fullscreen) return GestureDetector(onTap: onTap, child: child);
     return GestureDetector(
-      onTap: () {
-        if (e < 0.5) _settle(true);
-      },
+      onTap: onTap,
       onPanStart: (_) {
         _movingCard = _expansion.value == 0;
         if (_movingCard) {
@@ -312,23 +323,22 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     );
   }
 
-  /// Recoger el video y ventana flotante, arriba del video en pantalla completa.
-  Widget _fullControls(double e, Rect rect) {
+  /// Controles del video en grande; se desvanecen al recogerlo a la tarjeta.
+  Widget _fullControls(double e, Rect rect, bool fullscreen) {
     return Positioned.fromRect(
       rect: rect,
       child: IgnorePointer(
         ignoring: e < 0.8,
         child: Opacity(
           opacity: e,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(tooltip: 'Minimizar', icon: const Icon(Icons.keyboard_arrow_down_rounded), onPressed: () => _settle(false)),
-                IconButton(tooltip: 'Ventana flotante', icon: const Icon(Icons.picture_in_picture_alt_rounded), onPressed: _enterPip),
-              ],
-            ),
+          child: PlayerControlsOverlay(
+            player: _services.player,
+            controls: _controls,
+            isFullscreen: fullscreen,
+            padding: widget.systemInsets,
+            onMinimize: () => _settle(false),
+            onPip: _enterPip,
+            onToggleFullscreen: _services.fullscreen.toggle,
           ),
         ),
       ),
@@ -338,6 +348,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// Lleva el panel hasta el final del recorrido. El estado se anota ya, para que la ventana
   /// flotante automática sepa enseguida si el video está en grande.
   void _settle(bool expanded) {
+    if (expanded) _controls.show();
     _services.nowPlaying.setExpanded(expanded);
     _expansion.animateTo(expanded ? 1 : 0, duration: PlayerPanel._settleDuration, curve: Curves.easeOut);
   }
