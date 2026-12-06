@@ -169,10 +169,6 @@ class MainActivity : FlutterActivity() {
                 "channelVideos" -> runWebRequest(call.argument<String>("channelId"), result) { YouTubeWeb.channelVideos(it) }
                 "channelMore" -> runWebRequest(call.argument<String>("token"), result) { YouTubeWeb.channelMore(it) }
                 "download" -> startDownload(call.arguments as? Map<*, *> ?: emptyMap<String, Any>(), result)
-                "cancelDownload" -> {
-                    if (DownloadStateHolder.activeId != null) DownloadService.cancel(applicationContext)
-                    result.success(true)
-                }
                 "getActiveDownload" -> result.success(DownloadStateHolder.pendingSnapshot()?.event)
                 else -> result.notImplemented()
             }

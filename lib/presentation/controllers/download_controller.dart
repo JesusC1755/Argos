@@ -21,12 +21,10 @@ class DownloadController extends ChangeNotifier {
   MediaInfo? _info;
   DownloadProgress? _progress;
   StreamSubscription<DownloadProgress>? _subscription;
-  StreamOption? _lastOption;
   bool _isAnalyzing = false;
   String? _error;
 
   MediaInfo? get info => _info;
-  DownloadProgress? get progress => _progress;
   bool get isAnalyzing => _isAnalyzing;
 
   /// Último error al analizar el enlace, en texto para mostrar.
@@ -72,14 +70,7 @@ class DownloadController extends ChangeNotifier {
     final destination = folders.of(option.type);
     if (destination == null) return;
 
-    _lastOption = option;
     _listen(_engine.download(url: info.url, option: option, destination: destination, title: info.title));
-  }
-
-  /// Vuelve a intentar la última descarga (tras un error).
-  Future<void> retry() async {
-    final option = _lastOption;
-    if (option != null) await start(option);
   }
 
   /// Si la descarga siguió en segundo plano (o terminó con la app cerrada), vuelve a mostrarla.
@@ -89,12 +80,6 @@ class DownloadController extends ChangeNotifier {
     talker.info('Recuperando la descarga en segundo plano');
     _listen(stream);
   }
-
-  void cancel() {
-    _engine.cancel();
-  }
-
-  Future<bool> openFolder() => folders.open(_lastOption?.type ?? StreamType.video);
 
   void _listen(Stream<DownloadProgress> stream) {
     _subscription?.cancel();

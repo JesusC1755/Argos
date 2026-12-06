@@ -18,7 +18,4 @@ abstract class IMediaEngine {
   /// Si hay una descarga en curso (o un resultado que la UI no recibió, p. ej. porque la app
   /// estaba cerrada), devuelve su progreso para volver a mostrarlo. Null si no hay ninguna.
   Future<Stream<DownloadProgress>?> attachToActiveDownload();
-
-  /// Cancela la descarga en curso.
-  void cancel();
 }

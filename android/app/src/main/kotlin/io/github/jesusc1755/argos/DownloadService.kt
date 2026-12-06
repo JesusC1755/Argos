@@ -78,10 +78,6 @@ class DownloadService : Service() {
                 context.startService(intent)
             }
         }
-
-        fun cancel(context: Context) {
-            context.startService(Intent(context, DownloadService::class.java).setAction(ACTION_CANCEL))
-        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

@@ -6,7 +6,6 @@ import '../app_services.dart';
 import 'channel_row.dart';
 import 'download_sheet.dart';
 import 'description_sheet.dart';
-import 'download_status_card.dart';
 import 'quality_sheet.dart';
 import 'related_videos_slivers.dart';
 import 'share_sheet.dart';
@@ -79,7 +78,6 @@ class _WatchPageState extends State<WatchPage> {
       ]),
       builder: (context, _) {
         final info = downloads.info;
-        final progress = downloads.progress;
         return CustomScrollView(
           controller: _scroll,
           slivers: [
@@ -92,13 +90,6 @@ class _WatchPageState extends State<WatchPage> {
                   _channel(),
                   if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
                   _actions(context, info),
-                  if (progress != null)
-                    DownloadStatusCard(
-                      progress: progress,
-                      onCancel: downloads.cancel,
-                      onOpenFolder: downloads.openFolder,
-                      onRetry: downloads.retry,
-                    ),
                 ],
               ),
             ),

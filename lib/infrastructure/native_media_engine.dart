@@ -10,12 +10,12 @@ import '../domain/models/download_progress.dart';
 import '../domain/models/media_info.dart';
 import '../domain/models/stream_option.dart';
 import '../domain/ports/media_engine_port.dart';
-import 'youtube/media_info_parser.dart';
 import 'device_permissions.dart';
+import 'engine_channel.dart';
+import 'youtube/media_info_parser.dart';
 
 /// Motor de descarga de YouTube: habla con el código Kotlin (`MainActivity` y `DownloadService`).
 class NativeMediaEngine implements IMediaEngine {
-  static const MethodChannel _channel = MethodChannel('io.github.jesusc1755.argos/engine');
   static const EventChannel _eventChannel = EventChannel('io.github.jesusc1755.argos/download_progress');
 
   StreamSubscription? _activeSubscription;
@@ -24,7 +24,7 @@ class NativeMediaEngine implements IMediaEngine {
     talker.info('Analizando $url');
     try {
       final stopwatch = Stopwatch()..start();
-      final json = await _channel.invokeMethod<String>('analyzeUrl', {'url': url});
+      final json = await engineChannel.invokeMethod<String>('analyzeUrl', {'url': url});
       talker.info('Análisis: ${stopwatch.elapsedMilliseconds} ms');
       if (json == null || json.isEmpty) {
         throw Exception('No se obtuvieron metadatos del video.');
@@ -71,7 +71,7 @@ class NativeMediaEngine implements IMediaEngine {
       }
       // Android 13+: notificación de progreso. Si se deniega, la descarga sigue igual.
       await DevicePermissions.request(AppPermission.notifications);
-      await _channel.invokeMethod('download', {
+      await engineChannel.invokeMethod('download', {
         'id': id,
         'url': url,
         'height': option.height ?? 0,
@@ -101,7 +101,7 @@ class NativeMediaEngine implements IMediaEngine {
   @override
   Future<Stream<DownloadProgress>?> attachToActiveDownload() async {
     try {
-      final snapshot = await _channel.invokeMapMethod<String, dynamic>('getActiveDownload');
+      final snapshot = await engineChannel.invokeMapMethod<String, dynamic>('getActiveDownload');
       final id = snapshot?['id'] as String?;
       if (snapshot == null || id == null) return null;
       return _listenTo(id, initial: _toProgress(snapshot)).stream;
@@ -165,11 +165,5 @@ class NativeMediaEngine implements IMediaEngine {
       outputUri: event['uri']?.toString(),
       errorMessage: status == DownloadStatus.error ? event['error']?.toString() : null,
     );
-  }
-
-  /// Cancela en el servicio nativo; el evento "cancelled" llega por el EventChannel.
-  @override
-  void cancel() {
-    _channel.invokeMethod('cancelDownload');
   }
 }

@@ -207,9 +207,6 @@ class FakeMediaEngine implements IMediaEngine {
 
   @override
   Future<Stream<DownloadProgress>?> attachToActiveDownload() async => null;
-
-  @override
-  void cancel() {}
 }
 
 class FakeScreenMode implements IScreenMode {
