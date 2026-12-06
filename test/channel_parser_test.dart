@@ -186,4 +186,42 @@ void main() {
       expect(page.nextToken, isNull);
     });
   });
+
+  group('canal que ya no existe', () {
+    test('un aviso de error sin cabecera lo marca como no disponible', () {
+      final json = {
+        'alerts': [
+          {
+            'alertRenderer': {
+              'type': 'ERROR',
+              'text': {'simpleText': 'Este canal no existe.'},
+            },
+          },
+        ],
+      };
+      expect(ChannelParser.isUnavailable(json), isTrue);
+    });
+
+    test('con cabecera no, aunque haya un aviso', () {
+      final json = {
+        'header': {
+          'pageHeaderRenderer': {
+            'content': {
+              'pageHeaderViewModel': {'title': 'x'},
+            },
+          },
+        },
+        'alerts': [
+          {
+            'alertRenderer': {'type': 'ERROR'},
+          },
+        ],
+      };
+      expect(ChannelParser.isUnavailable(json), isFalse);
+    });
+
+    test('una respuesta vacía no es un canal borrado: puede ser un fallo pasajero', () {
+      expect(ChannelParser.isUnavailable({}), isFalse);
+    });
+  });
 }

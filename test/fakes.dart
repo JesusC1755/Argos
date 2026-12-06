@@ -186,6 +186,9 @@ class FakeChannelEngine implements IChannelEngine {
   /// Videos que devuelve cada canal; un canal ausente falla.
   final Map<String, List<VideoSummary>> videosByChannel = {};
 
+  /// Canales que YouTube dice que ya no existen.
+  final gone = <String>{};
+
   /// Cabecera que da cada canal; los que faltan solo traen su nombre.
   final Map<String, ChannelInfo> infoByChannel = {};
   final requested = <String>[];
@@ -193,6 +196,7 @@ class FakeChannelEngine implements IChannelEngine {
   @override
   Future<ChannelPage> videos(String channelId) async {
     requested.add(channelId);
+    if (gone.contains(channelId)) throw ChannelUnavailableException(channelId);
     final videos = videosByChannel[channelId];
     if (videos == null) throw Exception('canal caído');
     return ChannelPage(info: infoByChannel[channelId] ?? ChannelInfo(id: channelId, name: channelId), page: SearchPage(items: videos));

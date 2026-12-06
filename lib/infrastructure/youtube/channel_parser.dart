@@ -33,6 +33,14 @@ class ChannelParser {
     );
   }
 
+  /// YouTube responde con un aviso de error y sin cabecera: el canal fue borrado o cerrado
+  /// («Este canal no existe.»). Otros fallos (red, límite de peticiones) no traen ese aviso.
+  static bool isUnavailable(Map<String, dynamic> json) {
+    final hasHeader = YouTubeJson.collect(json, 'pageHeaderViewModel').isNotEmpty ||
+        YouTubeJson.collect(json, 'channelMetadataRenderer').isNotEmpty;
+    return !hasHeader && YouTubeJson.collect(json, 'alertRenderer').any((alert) => alert['type'] == 'ERROR');
+  }
+
   /// Videos de una página de [channel]. Se descartan los directos y estrenos (sin duración).
   static SearchPage parseVideos(Map<String, dynamic> json, ChannelInfo channel) {
     final items = <VideoSummary>[];

@@ -32,6 +32,9 @@ class FeedController extends ChangeNotifier {
   int _loading = 0;
   final Set<String> _failed = {};
 
+  /// Canales que YouTube dice que ya no existen: no se vuelven a pedir hasta actualizar.
+  final Set<String> _gone = {};
+
   /// Canales en cola o en petición: completar los datos de uno (su avatar) avisa a las
   /// suscripciones, y eso no debe volver a pedir los que aún no han respondido.
   final Set<String> _pending = {};
@@ -51,17 +54,31 @@ class FeedController extends ChangeNotifier {
   /// Canales suscritos que no respondieron en su última carga.
   int get failedChannels => _subscriptions.channels.where((c) => _failed.contains(c.id)).length;
 
+  /// Canales suscritos que ya no existen en YouTube (borrados o cerrados; pasa con las suscripciones
+  /// importadas de un archivo antiguo). No cuentan como fallos: reintentar no sirve.
+  List<ChannelInfo> get unavailableChannels => _subscriptions.channels.where((c) => _gone.contains(c.id)).toList();
+
+  /// Anula la suscripción a los canales que ya no existen.
+  Future<void> removeUnavailable() async {
+    for (final channel in unavailableChannels) {
+      await _subscriptions.unsubscribe(channel.id);
+      _gone.remove(channel.id);
+    }
+    notifyListeners();
+  }
+
   /// Vuelve a pedir los videos de todos los canales suscritos.
   Future<void> refresh() {
     _generation++;
     _byChannel.clear();
     _failed.clear();
+    _gone.clear();
     _pending.clear();
     return _fetch(_subscriptions.channels);
   }
 
   void _onSubscriptionsChanged() {
-    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id) && !_pending.contains(c.id)).toList();
+    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id) && !_pending.contains(c.id) && !_gone.contains(c.id)).toList();
     _publish();
     if (missing.isNotEmpty) _fetch(missing);
   }
@@ -84,6 +101,12 @@ class FeedController extends ChangeNotifier {
           _failed.remove(channel.id);
           _pending.remove(channel.id);
           await _subscriptions.completeAvatar(fetched.info);
+        } on ChannelUnavailableException {
+          if (generation != _generation) return;
+          talker.info('El canal ${channel.name} ya no existe en YouTube');
+          _gone.add(channel.id);
+          _failed.remove(channel.id);
+          _pending.remove(channel.id);
         } catch (e, st) {
           if (generation != _generation) return;
           talker.error('No se pudieron cargar los videos de ${channel.name}', e, st);

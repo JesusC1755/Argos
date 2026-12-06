@@ -12,6 +12,7 @@ class NativeChannelEngine implements IChannelEngine {
   Future<ChannelPage> videos(String channelId) async {
     final json = await _request('channelVideos', {'channelId': channelId});
     final info = ChannelParser.parseHeader(json, channelId);
+    if (info == null && ChannelParser.isUnavailable(json)) throw ChannelUnavailableException(channelId);
     if (info == null) throw const FormatException('No se pudo leer el canal');
     return ChannelPage(info: info, page: ChannelParser.parseVideos(json, info));
   }

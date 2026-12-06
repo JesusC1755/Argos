@@ -109,4 +109,56 @@ void main() {
     // Antes de acabar ya hubo publicaciones parciales.
     expect(sizes.where((n) => n > 0 && n < 25), isNotEmpty);
   });
+
+  group('canales que ya no existen', () {
+    setUp(() {
+      engine.gone.add('A');
+    });
+
+    test('no cuentan como fallo y se pueden consultar aparte', () async {
+      await subscriptions.subscribe(_a);
+      await subscriptions.subscribe(_b);
+      await settle();
+      expect(feed.failedChannels, 0);
+      expect(feed.unavailableChannels.map((c) => c.id), ['A']);
+      expect(feed.items.map((v) => v.id), ['b1', 'b2']);
+    });
+
+    test('no se vuelven a pedir al cambiar las suscripciones', () async {
+      await subscriptions.subscribe(_a);
+      await settle();
+      engine.requested.clear();
+      await subscriptions.subscribe(_c);
+      await settle();
+      expect(engine.requested, ['C']);
+    });
+
+    test('actualizar los vuelve a probar', () async {
+      await subscriptions.subscribe(_a);
+      await settle();
+      engine.gone.clear();
+      engine.videosByChannel['A'] = [video('a1')];
+      await feed.refresh();
+      expect(feed.unavailableChannels, isEmpty);
+      expect(feed.items.map((v) => v.id), ['a1']);
+    });
+
+    test('quitarlos anula esas suscripciones y deja las demás', () async {
+      await subscriptions.subscribe(_a);
+      await subscriptions.subscribe(_b);
+      await settle();
+      await feed.removeUnavailable();
+      expect(subscriptions.channels.map((c) => c.id), ['B']);
+      expect(feed.unavailableChannels, isEmpty);
+    });
+
+    test('un fallo normal sigue contando como fallo, no como borrado', () async {
+      engine.gone.clear();
+      engine.videosByChannel.remove('A');
+      await subscriptions.subscribe(_a);
+      await settle();
+      expect(feed.failedChannels, 1);
+      expect(feed.unavailableChannels, isEmpty);
+    });
+  });
 }

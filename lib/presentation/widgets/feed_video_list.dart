@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/channel_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
 import '../navigation.dart';
@@ -9,7 +10,7 @@ import 'video_tile.dart';
 /// y se desplaza con la lista; [emptyText] se muestra si no hay videos que enseñar.
 ///
 /// Por defecto actualiza y espera como las novedades de los canales suscritos; Inicio indica lo
-/// suyo con [onRefresh] e [isLoading], y con [showFailedChannels] en falso no cuenta canales caídos.
+/// suyo con [onRefresh] e [isLoading], y con [showFailedChannels] en falso no cuenta canales caídos ni borrados.
 class FeedVideoList extends StatelessWidget {
   final AppServices services;
   final List<VideoSummary> videos;
@@ -54,6 +55,7 @@ class FeedVideoList extends StatelessWidget {
   Widget _top(BuildContext context) {
     final header = this.header;
     final failed = showFailedChannels ? services.feed.failedChannels : 0;
+    final gone = showFailedChannels ? services.feed.unavailableChannels : const <ChannelInfo>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -68,7 +70,27 @@ class FeedVideoList extends StatelessWidget {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        if (gone.isNotEmpty) _unavailable(context, gone),
       ],
+    );
+  }
+
+  /// Canales borrados o cerrados en YouTube: se nombran y se pueden quitar de un toque.
+  Widget _unavailable(BuildContext context, List<ChannelInfo> channels) {
+    final names = channels.map((c) => c.name).join(', ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              channels.length == 1 ? 'Este canal ya no existe en YouTube: $names' : 'Estos canales ya no existen en YouTube: $names',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          TextButton(onPressed: services.feed.removeUnavailable, child: const Text('Quitar')),
+        ],
+      ),
     );
   }
 
