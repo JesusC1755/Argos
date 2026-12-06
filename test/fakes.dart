@@ -18,6 +18,8 @@ import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/screen_mode_port.dart';
+import 'package:argos/domain/ports/share_port.dart';
+import 'package:argos/domain/models/share_target.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
 import 'package:argos/domain/ports/video_details_engine_port.dart';
 import 'package:argos/domain/ports/watch_history_store_port.dart';
@@ -178,6 +180,32 @@ class FakeScreenMode implements IScreenMode {
 
   @override
   Future<void> setFullscreen(bool fullscreen) async => calls.add(fullscreen);
+}
+
+class FakeShare implements IShare {
+  final available = <ShareTarget>[];
+  final sentTo = <({String targetId, String text, String? subject})>[];
+  final chooserTexts = <String>[];
+  var targetRequests = 0;
+
+  /// Con una puerta, la lectura de las apps espera a que el test la complete (la lectura real tarda).
+  Completer<void>? gate;
+  var failing = false;
+
+  @override
+  Future<List<ShareTarget>> targets() async {
+    targetRequests++;
+    await gate?.future;
+    if (failing) throw Exception('sin acceso a las apps');
+    return List.of(available);
+  }
+
+  @override
+  Future<void> shareTo(ShareTarget target, String text, {String? subject}) async =>
+      sentTo.add((targetId: target.id, text: text, subject: subject));
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async => chooserTexts.add(text);
 }
 
 class FakePictureInPicture implements IPictureInPicture {
