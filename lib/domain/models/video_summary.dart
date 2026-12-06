@@ -26,4 +26,7 @@ class VideoSummary {
 
   /// Enlace que entienden `YouTubeUrl` y el motor de análisis.
   String get url => 'https://www.youtube.com/watch?v=$id';
+
+  /// Enlace corto que se comparte con otras personas.
+  String get shareUrl => 'https://youtu.be/$id';
 }
