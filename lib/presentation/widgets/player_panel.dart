@@ -97,7 +97,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip, _services.fullscreen, _controls]),
+      listenable: Listenable.merge([_services.nowPlaying, _services.player, _services.pip, _services.fullscreen, _services.queue, _controls]),
       builder: (context, _) {
         final video = _services.nowPlaying.video;
         if (video == null) return const SizedBox.shrink();
@@ -339,6 +339,8 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
             onMinimize: () => _settle(false),
             onPip: _enterPip,
             onToggleFullscreen: _services.fullscreen.toggle,
+            onPrevious: _services.queue.canGoPrevious ? _services.queue.previous : null,
+            onNext: _services.queue.canGoNext ? _services.queue.next : null,
           ),
         ),
       ),

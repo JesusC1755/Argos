@@ -4,9 +4,9 @@ import '../../core/utils/formatters.dart';
 import '../controllers/player_controller.dart';
 import '../controllers/player_controls_controller.dart';
 
-/// Controles sobre el video en grande: minimizar (fuera de pantalla completa) y ventana flotante arriba, play/pausa en el
-/// centro, y abajo el tiempo, la pantalla completa y la barra de posición. Se ven u ocultan según
-/// [controls]; ocultos dejan pasar los toques al video.
+/// Controles sobre el video en grande: minimizar (fuera de pantalla completa) y ventana flotante
+/// arriba; anterior, play/pausa y siguiente en el centro; y abajo el tiempo, la pantalla completa
+/// y la barra de posición. Se ven u ocultan según [controls]; ocultos dejan pasar los toques al video.
 class PlayerControlsOverlay extends StatelessWidget {
   final PlayerController player;
   final PlayerControlsController controls;
@@ -19,6 +19,10 @@ class PlayerControlsOverlay extends StatelessWidget {
   final VoidCallback onPip;
   final VoidCallback onToggleFullscreen;
 
+  /// Pasan al video anterior o al siguiente; null los desactiva (no hay a dónde ir).
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
   const PlayerControlsOverlay({
     super.key,
     required this.player,
@@ -28,6 +32,8 @@ class PlayerControlsOverlay extends StatelessWidget {
     required this.onMinimize,
     required this.onPip,
     required this.onToggleFullscreen,
+    required this.onPrevious,
+    required this.onNext,
   });
 
   /// Cada pulsación reinicia la cuenta atrás para que los controles no se oculten mientras se usan.
@@ -83,7 +89,18 @@ class PlayerControlsOverlay extends StatelessWidget {
             ],
           ),
         ),
-        Center(child: _centerButton(state.isBuffering, state.isPlaying)),
+        Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _skipButton(Icons.skip_previous_rounded, 'Anterior', onPrevious),
+              const SizedBox(width: 16),
+              SizedBox.square(dimension: 56, child: Center(child: _centerButton(state.isBuffering, state.isPlaying))),
+              const SizedBox(width: 16),
+              _skipButton(Icons.skip_next_rounded, 'Siguiente', onNext),
+            ],
+          ),
+        ),
         Align(
           alignment: Alignment.bottomCenter,
           child: Column(
@@ -113,6 +130,13 @@ class PlayerControlsOverlay extends StatelessWidget {
       ],
     );
   }
+
+  Widget _skipButton(IconData icon, String tooltip, VoidCallback? onPressed) => IconButton(
+        iconSize: 32,
+        tooltip: tooltip,
+        icon: Icon(icon),
+        onPressed: onPressed == null ? null : _touch(onPressed),
+      );
 
   Widget _centerButton(bool buffering, bool playing) {
     if (buffering) return const SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 3));
