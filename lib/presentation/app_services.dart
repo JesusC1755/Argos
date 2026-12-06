@@ -20,6 +20,7 @@ import 'controllers/download_controller.dart';
 import 'controllers/download_folders_controller.dart';
 import 'controllers/feed_controller.dart';
 import 'controllers/fullscreen_controller.dart';
+import 'controllers/home_feed_controller.dart';
 import 'controllers/new_videos_controller.dart';
 import 'controllers/now_playing_controller.dart';
 import 'controllers/pip_controller.dart';
@@ -50,6 +51,7 @@ class AppServices {
   final WatchHistoryController watchHistory;
   final SubscriptionsController subscriptions;
   final FeedController feed;
+  final HomeFeedController home;
   final NewVideosController newVideos;
   final VideoDetailsController videoDetails;
   final RelatedVideosController related;
@@ -71,6 +73,7 @@ class AppServices {
     required this.watchHistory,
     required this.subscriptions,
     required this.feed,
+    required this.home,
     required this.newVideos,
     required this.videoDetails,
     required this.related,
@@ -92,8 +95,9 @@ class AppServices {
     final detailsEngine = NativeVideoDetailsEngine();
     final videoDetails = VideoDetailsController(engine: detailsEngine, nowPlaying: nowPlaying);
     final searchHistory = SearchHistoryController();
+    final searchEngine = NativeSearchEngine();
     return AppServices._(
-      search: NativeSearchEngine(),
+      search: searchEngine,
       channels: channels,
       share: ShareController(engine: NativeShare()),
       links: NativeLinks(),
@@ -107,6 +111,14 @@ class AppServices {
       watchHistory: watchHistory,
       subscriptions: subscriptions,
       feed: feed,
+      home: HomeFeedController(
+        search: searchEngine,
+        details: detailsEngine,
+        feed: feed,
+        subscriptions: subscriptions,
+        history: watchHistory,
+        searches: searchHistory,
+      ),
       newVideos: NewVideosController(feed: feed),
       videoDetails: videoDetails,
       related: RelatedVideosController(
@@ -129,15 +141,22 @@ class AppServices {
     return _loadStored();
   }
 
-  Future<void> _loadStored() => Future.wait([
-        fullscreen.reset(),
-        folders.load(),
-        searchHistory.load(),
-        watchHistory.load(),
-        subscriptions.load(),
-        newVideos.load(),
-        pip.load(),
-        queue.load(),
-        updates.checkOnStartup(),
-      ]);
+  Future<void> _loadStored() {
+    final searches = searchHistory.load();
+    final watched = watchHistory.load();
+    final subscribed = subscriptions.load();
+    // El Inicio se arma con lo anterior, así que espera a que esté leído; no retrasa el arranque.
+    unawaited(Future.wait([searches, watched, subscribed]).then((_) => home.start()));
+    return Future.wait([
+      fullscreen.reset(),
+      folders.load(),
+      searches,
+      watched,
+      subscribed,
+      newVideos.load(),
+      pip.load(),
+      queue.load(),
+      updates.checkOnStartup(),
+    ]);
+  }
 }

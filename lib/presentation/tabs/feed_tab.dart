@@ -1,14 +1,43 @@
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
+import '../controllers/home_feed_controller.dart';
 import '../navigation.dart';
 import '../widgets/feed_video_list.dart';
+import '../widgets/filter_chip_bar.dart';
 
-/// Inicio: las novedades de los canales suscritos, con el acceso a la búsqueda.
-class FeedTab extends StatelessWidget {
+/// Inicio: videos variados según lo que se sigue, se ve y se busca, con una fila de filtros arriba
+/// y el acceso a la búsqueda.
+class FeedTab extends StatefulWidget {
   final AppServices services;
 
   const FeedTab({super.key, required this.services});
+
+  @override
+  State<FeedTab> createState() => _FeedTabState();
+}
+
+class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
+  AppServices get _services => widget.services;
+  HomeFeedController get _home => _services.home;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Al volver a la app después de un rato, el Inicio se renueva si ya caducó.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _home.refreshIfStale();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,37 +55,62 @@ class FeedTab extends StatelessWidget {
           IconButton(
             tooltip: 'Buscar',
             icon: const Icon(Icons.search_rounded),
-            onPressed: () => openSearch(context, services),
+            onPressed: () => openSearch(context, _services),
           ),
         ],
       ),
       body: ListenableBuilder(
-        listenable: Listenable.merge([services.feed, services.subscriptions, services.watchHistory]),
-        builder: (context, _) => _body(context),
+        listenable: Listenable.merge([
+          _home,
+          _services.feed,
+          _services.subscriptions,
+          _services.watchHistory,
+          _services.searchHistory,
+        ]),
+        builder: (context, _) => _body(),
       ),
     );
   }
 
-  Widget _body(BuildContext context) {
-    final feed = services.feed;
-    if (!services.subscriptions.isLoaded) return const SizedBox.shrink();
-    if (services.subscriptions.channels.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Suscríbete a canales para ver aquí sus novedades', textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: () => openSearch(context, services), child: const Text('Buscar')),
-            ],
+  Widget _body() {
+    if (!_services.subscriptions.isLoaded) return const SizedBox.shrink();
+    final filter = _home.filter;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: FilterChipBar<HomeFilter>(
+            options: _home.filters,
+            selected: filter,
+            label: _label,
+            onSelected: _home.select,
           ),
         ),
-      );
-    }
-    if (feed.items.isEmpty && feed.isLoading) return const Center(child: CircularProgressIndicator());
-
-    return FeedVideoList(services: services, videos: feed.items);
+        Expanded(
+          child: FeedVideoList(
+            services: _services,
+            videos: _home.items,
+            emptyText: _emptyText(filter),
+            onRefresh: _home.refresh,
+            isLoading: _home.isLoading,
+            showFailedChannels: filter == HomeFilter.subscriptions,
+          ),
+        ),
+      ],
+    );
   }
+
+  static String _label(HomeFilter filter) => switch (filter.kind) {
+        HomeFilterKind.all => 'Todos',
+        HomeFilterKind.subscriptions => 'Suscripciones',
+        HomeFilterKind.resume => 'Seguir viendo',
+        HomeFilterKind.topic => filter.topic!.label,
+      };
+
+  String _emptyText(HomeFilter filter) => switch (filter.kind) {
+        HomeFilterKind.all => _home.error ?? 'No hay videos que mostrar. Desliza hacia abajo para actualizar.',
+        HomeFilterKind.subscriptions => 'Tus suscripciones aún no tienen videos',
+        HomeFilterKind.resume => 'No tienes videos a medias',
+        HomeFilterKind.topic => _home.error ?? 'Aún no hay videos de este tema',
+      };
 }
