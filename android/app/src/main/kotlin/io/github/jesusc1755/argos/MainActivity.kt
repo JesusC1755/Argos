@@ -61,6 +61,7 @@ class MainActivity : FlutterActivity() {
     private val PIP_STATE_CHANNEL = "io.github.jesusc1755.argos/pip_state"
 
     private val PERMISSIONS_CHANNEL = "io.github.jesusc1755.argos/permissions"
+    private val SHARE_CHANNEL = "io.github.jesusc1755.argos/share"
 
     private val PICK_FOLDER_REQUEST_CODE = 8844
     private var pendingFolderResult: MethodChannel.Result? = null
@@ -132,6 +133,7 @@ class MainActivity : FlutterActivity() {
         // 4. Reproductor
         configurePlayer(flutterEngine)
         configurePictureInPicture(flutterEngine)
+        configureShare(flutterEngine)
         configureUpdater(flutterEngine)
 
         // 5. Canal del motor: análisis y descarga de YouTube
@@ -262,6 +264,34 @@ class MainActivity : FlutterActivity() {
                 }
             }
         )
+    }
+
+    /** Compartir: Flutter dibuja el menú con [ShareTargets.list] y aquí se envía el texto a la app elegida. */
+    private fun configureShare(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SHARE_CHANNEL).setMethodCallHandler { call, result ->
+            val text = call.argument<String>("text")
+            val subject = call.argument<String>("subject")
+            when (call.method) {
+                "targets" -> runOnEngine(result, "SHARE_ERROR") { ShareTargets.list(this) }
+                "shareTo" -> {
+                    val intent = call.argument<String>("id")?.let { id -> text?.let { ShareTargets.intentFor(id, it, subject) } }
+                    if (intent == null) result.error("invalid_target", "No hay a dónde compartir", null) else sendOrFail(intent, result)
+                }
+                "shareText" ->
+                    if (text.isNullOrEmpty()) result.error("invalid_text", "No hay nada que compartir", null)
+                    else sendOrFail(ShareTargets.chooser(text, subject), result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun sendOrFail(intent: Intent, result: MethodChannel.Result) {
+        try {
+            startActivity(intent)
+            result.success(null)
+        } catch (e: ActivityNotFoundException) {
+            result.error("share_failed", "La app ya no está disponible", null)
+        }
     }
 
     /** Ventana flotante: Flutter decide si se entra sola al salir de la app o con un botón. */
