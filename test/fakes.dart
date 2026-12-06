@@ -18,6 +18,7 @@ import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/domain/ports/picture_in_picture_port.dart';
 import 'package:argos/domain/ports/player_engine_port.dart';
 import 'package:argos/domain/ports/screen_mode_port.dart';
+import 'package:argos/domain/ports/search_engine_port.dart';
 import 'package:argos/domain/ports/share_port.dart';
 import 'package:argos/domain/models/share_target.dart';
 import 'package:argos/domain/ports/subscription_store_port.dart';
@@ -75,6 +76,29 @@ class FakeVideoDetailsEngine implements IVideoDetailsEngine {
     final found = byId[videoId];
     return found == null ? Future.error(Exception('sin datos')) : Future.value(found);
   }
+}
+
+/// Búsquedas con resultados fijos por texto; con [gates] una búsqueda espera a que el test la complete.
+class FakeSearchEngine implements ISearchEngine {
+  final requested = <String>[];
+  final results = <String, List<VideoSummary>>{};
+  final gates = <String, Completer<SearchPage>>{};
+  final failing = <String>{};
+
+  @override
+  Future<SearchPage> search(String query) {
+    requested.add(query);
+    final gate = gates[query];
+    if (gate != null) return gate.future;
+    if (failing.contains(query)) return Future.error(Exception('sin red'));
+    return Future.value(SearchPage(items: results[query] ?? const []));
+  }
+
+  @override
+  Future<SearchPage> more(String token) async => const SearchPage(items: []);
+
+  @override
+  Future<List<String>> suggestions(String query) async => const [];
 }
 
 class FakeWatchHistoryStore implements IWatchHistoryStore {
