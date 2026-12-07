@@ -64,9 +64,11 @@ Para firmar con tu propia clave crea `android/key.properties` (está en `.gitign
 
 ### Publicar una versión
 
-1. Sube `version:` en `pubspec.yaml` (el número tras `+` siempre crece).
-2. Compila el APK release y copia en una carpeta por versión: `Argos-<versión>-Android-arm64.apk` y un `SHA256SUMS.txt` (`sha256sum`).
-3. Crea en GitHub un release con la etiqueta `v<versión>`, las notas en la descripción y esos dos archivos adjuntos.
+```bash
+tool/release.sh 0.2.1
+```
+
+Sube `version:` en `pubspec.yaml` (el número tras `+` siempre crece), ejecuta `flutter analyze` y `flutter test`, compila el APK, comprueba que está firmado con la clave de Argos y deja en `dist/v<versión>/` el `Argos-<versión>-Android-arm64.apk`, el `SHA256SUMS.txt` y un borrador de las notas. Después, a mano: commit y etiqueta `v<versión>`, `git push --tags` y un release en GitHub con esos archivos adjuntos.
 
 El actualizador busca el archivo que termina en `-Android-arm64.apk` y, si existe, `SHA256SUMS.txt`.
 
@@ -74,7 +76,7 @@ El actualizador busca el archivo que termina en `-Android-arm64.apk` y, si exist
 
 Interfaz en Flutter y lo nativo en Kotlin, comunicados por canales de plataforma.
 
-- **Extracción de YouTube sin yt-dlp:** una petición a `/youtubei/v1/player` con el cliente `IOS_PRODUCER` devuelve URLs directas H.264 + AAC. La búsqueda, los canales, la descripción, los comentarios y los relacionados usan el cliente WEB; los subtítulos, el cliente `IOS`. Las constantes de los clientes están en `YouTubeExtractor.kt`, `YouTubeWeb.kt` y `YouTubeSubtitles.kt`: si YouTube las rechaza, hay que actualizarlas. YouTube puede pedir «confirmar que no eres un bot» o limitar las peticiones (error 429): Argos no lo esquiva, y por eso al abrir un video solo pide lo imprescindible y deja los comentarios y los subtítulos para cuando ya suena.
+- **Extracción de YouTube sin yt-dlp:** una petición a `/youtubei/v1/player` con el cliente `IOS_PRODUCER` devuelve URLs directas H.264 + AAC. La búsqueda, los canales, la descripción, los comentarios y los relacionados usan el cliente WEB; los subtítulos, el cliente `IOS`. Las versiones de los clientes están en `YouTubeClients.kt`: si YouTube las rechaza, hay que actualizarlas. YouTube puede pedir «confirmar que no eres un bot» o limitar las peticiones (error 429): Argos no lo esquiva, y por eso al abrir un video solo pide lo imprescindible y deja los comentarios y los subtítulos para cuando ya suena.
 - **Reproducción:** Media3/ExoPlayer, con video y audio por separado unidos al reproducir. Lee por bloques de 10 MB, porque YouTube limita mucho las lecturas con rango abierto. Un servicio de sesión multimedia mantiene el audio en segundo plano.
 - **Descargas:** 4 conexiones en paralelo con bloques de 10 MB. El MP4 se une con `MediaMuxer` y el audio se convierte con `MediaCodec` (y LAME para MP3), sin FFmpeg.
 - **Datos locales:** SQLite (suscripciones e historial) y `shared_preferences` (ajustes).
@@ -88,7 +90,18 @@ Organización de `lib/`, por capas:
 | `presentation/` | Controladores (estado), pantallas, pestañas y widgets |
 | `core/` | Tema, formato de textos, versiones y registro |
 
-La carpeta `android/app/src/main/kotlin/` tiene el extractor, la descarga, el reproductor y el servicio, y el instalador de actualizaciones.
+La carpeta `android/app/src/main/kotlin/` tiene el extractor, la descarga, el reproductor y el servicio, y el instalador de actualizaciones; las versiones de los clientes de YouTube están todas en `YouTubeClients.kt`. La carpeta `tool/` tiene el chequeo contra YouTube real, el corrector de versiones y el script del release.
+
+## Mantenimiento
+
+Argos usa YouTube sin API oficial, así que puede romperse cuando YouTube cambie algo. Un workflow semanal (`.github/workflows/youtube-health.yml`) lo comprueba contra YouTube real: si basta con actualizar la versión de un cliente, propone el arreglo en un PR, y si no, abre un aviso con la respuesta nueva. Para comprobarlo tú:
+
+```bash
+dart run tool/live_check.dart                 # ¿sigue entendiendo las respuestas de YouTube?
+dart run tool/update_clients.dart --dry-run   # versiones de cliente que propone yt-dlp, probadas contra YouTube
+```
+
+Las versiones de los clientes están en un solo archivo, `YouTubeClients.kt`. Si cambia la estructura del JSON de una pantalla, el chequeo lo marca como «ESTRUCTURA» y hay que ajustar su parser de `lib/infrastructure/youtube/` con la respuesta nueva (los fixtures de `test/fixtures/` son respuestas reales recortadas).
 
 ## Pruebas
 

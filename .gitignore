@@ -36,3 +36,6 @@ app.*.map.json
 .claude/
 CLAUDE.md
 PLAN.md
+
+# Guía de mantenimiento (solo local)
+MANTENIMIENTO.md
