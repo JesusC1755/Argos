@@ -1,0 +1,129 @@
+# Comprueba cada semana contra YouTube real que Argos sigue entendiendo sus respuestas.
+#
+#   todo bien          -> no hace nada (y cierra el aviso abierto, si lo hay)
+#   inconcluso         -> no hace nada: YouTube limitó o pidió «no eres un bot», no es un fallo de Argos
+#   cliente rechazado  -> prueba las versiones de yt-dlp y, si arreglan el fallo, abre un PR
+#   estructura         -> abre (o actualiza) un aviso con la tabla y las respuestas crudas adjuntas
+#
+# Sin secretos: solo GITHUB_TOKEN. Para que abra PR hay que activar una vez en el repositorio
+# Settings > Actions > General > «Allow GitHub Actions to create and approve pull requests».
+name: Salud de YouTube
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: youtube-health
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  CLIENTS_FILE: android/app/src/main/kotlin/io/github/jesusc1755/argos/YouTubeClients.kt
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      - name: Comprobar contra YouTube
+        id: check
+        run: |
+          mkdir -p out
+          code=0
+          dart run tool/live_check.dart --json-file=out/report.json --markdown-file=out/report.md --save-failures=out/raw || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          rejected=$(jq '[.results[] | select(.verdict == "clientRejected")] | length' out/report.json)
+          echo "rejected=$rejected" >> "$GITHUB_OUTPUT"
+          { echo '## Salud de YouTube'; echo; cat out/report.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Todo en orden: cerrar el aviso abierto"
+        if: steps.check.outputs.code == '0'
+        run: |
+          for n in $(gh issue list --label youtube-health --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "La comprobación de $RUN_URL pasó: todo funciona otra vez."
+          done
+
+      - name: "Cliente rechazado: probar las versiones de yt-dlp"
+        id: update
+        if: steps.check.outputs.code == '1' && steps.check.outputs.rejected != '0'
+        run: |
+          code=0
+          dart run tool/update_clients.dart --report=out/update.md || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ -f out/update.md ]; then cat out/update.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Comprobar que el arreglo no rompe nada
+        id: verify
+        if: steps.update.outputs.code == '10'
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Abrir un PR con las versiones nuevas
+        if: steps.update.outputs.code == '10' && steps.verify.outcome == 'success'
+        run: |
+          branch=bot/clientes-youtube
+          if [ -n "$(gh pr list --head "$branch" --state open --json number -q '.[0].number')" ]; then
+            echo "Ya hay un PR abierto con el arreglo."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add "$CLIENTS_FILE"
+          git commit -m "fix(youtube): actualizar las versiones de los clientes"
+          git push --force origin "$branch"
+          { cat out/update.md; echo; echo "Comprobación: $RUN_URL"; } > out/pr.md
+          gh pr create --base main --head "$branch" \
+            --title "fix(youtube): actualizar las versiones de los clientes" --body-file out/pr.md
+
+      - name: "Fallo que no se arregla con versiones: abrir o actualizar el aviso"
+        if: >-
+          always() && steps.check.outputs.code == '1' &&
+          (steps.check.outputs.rejected == '0' || steps.update.outputs.code != '10' || steps.verify.outcome == 'failure')
+        run: |
+          gh label create youtube-health --color B60205 --description "YouTube cambió algo y Argos lo nota" --force
+          {
+            echo "La comprobación semanal contra YouTube detectó un fallo que no se arregla solo con las versiones de los clientes."
+            echo
+            cat out/report.md
+            echo
+            if [ -f out/update.md ]; then
+              echo "### Intento de actualizar las versiones"
+              echo
+              cat out/update.md
+              echo
+            fi
+            echo "Las respuestas crudas de lo que falló están en el artefacto **youtube-health** de: $RUN_URL"
+            echo
+            echo "Qué hacer: con esa respuesta, rehacer el fixture de test/fixtures/ de la pantalla que falla y ajustar su parser en lib/infrastructure/youtube/."
+          } > out/issue.md
+          existing=$(gh issue list --label youtube-health --state open --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file out/issue.md
+          else
+            gh issue create --label youtube-health --title "YouTube cambió algo: Argos falla una comprobación" --body-file out/issue.md
+          fi
+
+      - name: Guardar el informe y las respuestas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-health
+          path: out/
+          if-no-files-found: ignore
