@@ -13,17 +13,13 @@ import java.io.IOException
  * `format_id`, `url`, `vcodec`, `acodec`, `width`, `height`, `tbr`, `filesize`…), que es lo que
  * lee `MediaInfoParser` en Dart.
  *
- * Si YouTube rechaza la versión del cliente, actualizar las constantes con las de yt-dlp
- * (`yt_dlp/extractor/youtube/_base.py`, entrada `ios_producer`).
+ * Si YouTube rechaza la versión del cliente, actualizar `YouTubeClients.IosProducer` (ver ese archivo).
  */
 object YouTubeExtractor {
-    private const val CLIENT_NAME = "IOS_PRODUCER"
-    private const val CLIENT_ID = "92"
-    private const val CLIENT_VERSION = "0.147.945"
-    private const val DEVICE_MODEL = "iPhone16,2"
-    private const val OS_VERSION = "18.3.2.22D82"
-    const val USER_AGENT =
-        "com.google.ios.youtubeproducer/$CLIENT_VERSION ($DEVICE_MODEL; U; CPU iOS 18_3_2 like Mac OS X;)"
+    private val client = YouTubeClients.IosProducer
+
+    /** También lo usan el reproductor y la descarga al pedir los streams. */
+    val USER_AGENT = client.USER_AGENT
 
     private val idPatterns = listOf(
         Regex("""^https?://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/|v/)([A-Za-z0-9_-]{11})"""),
@@ -38,7 +34,7 @@ object YouTubeExtractor {
         idPatterns.firstNotNullOfOrNull { it.find(url.trim())?.groupValues?.get(1) }
 
     fun analyze(videoId: String): String {
-        val response = YouTubeApi.post("player", requestBody(videoId), CLIENT_ID, CLIENT_VERSION, USER_AGENT)
+        val response = YouTubeApi.post("player", requestBody(videoId), client.ID, client.VERSION, USER_AGENT)
 
         val playability = response.optJSONObject("playabilityStatus")
         val status = playability?.optString("status")
@@ -83,13 +79,13 @@ object YouTubeExtractor {
         .put(
             "context", JSONObject().put(
                 "client", JSONObject()
-                    .put("clientName", CLIENT_NAME)
-                    .put("clientVersion", CLIENT_VERSION)
+                    .put("clientName", client.NAME)
+                    .put("clientVersion", client.VERSION)
                     .put("deviceMake", "Apple")
-                    .put("deviceModel", DEVICE_MODEL)
+                    .put("deviceModel", client.DEVICE_MODEL)
                     .put("userAgent", USER_AGENT)
                     .put("osName", "iPhone")
-                    .put("osVersion", OS_VERSION)
+                    .put("osVersion", client.OS_VERSION)
                     .put("hl", "en")
                     .put("timeZone", "UTC")
                     .put("utcOffsetMinutes", 0)

@@ -8,14 +8,9 @@ import org.json.JSONObject
  * Devuelven el JSON crudo; los parsers de Dart lo interpretan. El cliente IOS (el del extractor)
  * no devuelve resultados de búsqueda ni de canales.
  *
- * Si YouTube rechaza la versión, actualizar [CLIENT_VERSION] con la de una petición real del
- * navegador a `youtubei/v1/search` (`context.client.clientVersion`).
+ * Si YouTube rechaza la versión, actualizar `YouTubeClients.Web` (ver ese archivo).
  */
 object YouTubeWeb {
-    private const val CLIENT_ID = "1"
-    private const val CLIENT_VERSION = "2.20251201.01.00"
-    private const val USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
     /** Valor de `params` que pide la pestaña "Videos" de un canal (sin Shorts ni directos). */
     private const val CHANNEL_VIDEOS_TAB = "EgZ2aWRlb3PyBgQKAjoA"
@@ -41,11 +36,11 @@ object YouTubeWeb {
 
     private fun post(endpoint: String, body: JSONObject): String {
         val client = JSONObject()
-            .put("clientName", "WEB")
-            .put("clientVersion", CLIENT_VERSION)
+            .put("clientName", YouTubeClients.Web.NAME)
+            .put("clientVersion", YouTubeClients.Web.VERSION)
             .put("hl", "es")
             .put("gl", "CO")
         body.put("context", JSONObject().put("client", client))
-        return YouTubeApi.post(endpoint, body, CLIENT_ID, CLIENT_VERSION, USER_AGENT).toString()
+        return YouTubeApi.post(endpoint, body, YouTubeClients.Web.ID, YouTubeClients.Web.VERSION, YouTubeClients.Web.USER_AGENT).toString()
     }
 }

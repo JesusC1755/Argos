@@ -10,24 +10,18 @@ import java.net.URL
  * (`IOS_PRODUCER`, el que usa el análisis, no las trae) y cada pista se descarga en VTT desde su
  * propia URL, que firma YouTube.
  *
- * Si YouTube deja de devolver pistas, actualizar las constantes con las de yt-dlp
- * (`yt_dlp/extractor/youtube/_base.py`, entrada `ios`).
+ * Si YouTube deja de devolver pistas, actualizar `YouTubeClients.Ios` (ver ese archivo).
  */
 object YouTubeSubtitles {
-    private const val CLIENT_NAME = "IOS"
-    private const val CLIENT_ID = "5"
-    private const val CLIENT_VERSION = "20.10.4"
-    private const val DEVICE_MODEL = "iPhone16,2"
-    private const val OS_VERSION = "18.3.2.22D82"
-    private const val USER_AGENT =
-        "com.google.ios.youtube/$CLIENT_VERSION ($DEVICE_MODEL; U; CPU iOS 18_3_2 like Mac OS X;)"
+    private val client = YouTubeClients.Ios
+    private val USER_AGENT = client.USER_AGENT
 
     /** Solo se descargan subtítulos de aquí: la URL llega de Dart y no debe llevar a otro sitio. */
     private const val TIMED_TEXT_URL = "https://www.youtube.com/api/timedtext?"
 
     /** Las pistas de [videoId] como JSON (`captionTracks` de YouTube); `{}` si el video no tiene subtítulos. */
     fun tracks(videoId: String): String {
-        val response = YouTubeApi.post("player", requestBody(videoId), CLIENT_ID, CLIENT_VERSION, USER_AGENT)
+        val response = YouTubeApi.post("player", requestBody(videoId), client.ID, client.VERSION, USER_AGENT)
         val tracklist = response.optJSONObject("captions")?.optJSONObject("playerCaptionsTracklistRenderer")
         return (tracklist ?: JSONObject()).toString()
     }
@@ -53,13 +47,13 @@ object YouTubeSubtitles {
         .put(
             "context", JSONObject().put(
                 "client", JSONObject()
-                    .put("clientName", CLIENT_NAME)
-                    .put("clientVersion", CLIENT_VERSION)
+                    .put("clientName", client.NAME)
+                    .put("clientVersion", client.VERSION)
                     .put("deviceMake", "Apple")
-                    .put("deviceModel", DEVICE_MODEL)
+                    .put("deviceModel", client.DEVICE_MODEL)
                     .put("userAgent", USER_AGENT)
                     .put("osName", "iPhone")
-                    .put("osVersion", OS_VERSION)
+                    .put("osVersion", client.OS_VERSION)
                     .put("hl", "es")
                     .put("gl", "CO")
             )
