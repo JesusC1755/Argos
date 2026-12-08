@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # La misma versión con la que se compila en el PC: un Flutter más nuevo puede dar avisos
+          # que aquí no existen y tumbar el análisis. Al actualizar Flutter, cambiarla en los dos workflows.
+          flutter-version: 3.47.7
           channel: stable
           cache: true
       - run: flutter pub get
