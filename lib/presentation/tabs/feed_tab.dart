@@ -67,36 +67,24 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
           _services.watchHistory,
           _services.searchHistory,
         ]),
-        builder: (context, _) => _body(context),
+        builder: (context, _) => _body(),
       ),
     );
   }
 
-  Widget _body(BuildContext context) {
+  Widget _body() {
     if (!_services.subscriptions.isLoaded) return const SizedBox.shrink();
     final filter = _home.filter;
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: ChipTheme(
-            data: ChipTheme.of(context).copyWith(
-              backgroundColor: colors.surface,
-              secondarySelectedColor: Color.alphaBlend(colors.primary.withValues(alpha: 0.20), colors.surface),
-              labelStyle: theme.textTheme.labelMedium?.copyWith(color: colors.onSurface),
-              checkmarkColor: colors.primary,
-              side: BorderSide(color: colors.outlineVariant),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            ),
-            child: FilterChipBar<HomeFilter>(
-              options: _home.filters,
-              selected: filter,
-              label: _label,
-              onSelected: _home.select,
-            ),
+          child: FilterChipBar<HomeFilter>(
+            options: _home.filters,
+            selected: filter,
+            label: _label,
+            onSelected: _home.select,
+            useFeedStyle: true,
           ),
         ),
         Expanded(
