@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../app_services.dart';
 import '../controllers/search_suggestions_controller.dart';
 import '../navigation.dart';
@@ -59,33 +60,29 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buscar')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: SearchField(controller: _query, onSubmitted: _search, autofocus: true),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_suggestions, _services.searchHistory]),
-              builder: (context, _) {
-                if (_query.text.trim().isNotEmpty) {
-                  return _Suggestions(options: _suggestions.suggestions, onSelected: _search, onFill: _fill);
-                }
-                return _History(
-                  entries: _services.searchHistory.entries,
-                  onSelected: (entry) {
-                    _fill(entry);
-                    _search(entry);
-                  },
-                  onRemoved: _services.searchHistory.remove,
-                  onCleared: _services.searchHistory.clear,
-                );
-              },
-            ),
-          ),
-        ],
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 16),
+          child: SearchField(controller: _query, onSubmitted: _search, autofocus: true),
+        ),
+      ),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([_suggestions, _services.searchHistory]),
+        builder: (context, _) {
+          if (_query.text.trim().isNotEmpty) {
+            return _Suggestions(options: _suggestions.suggestions, onSelected: _search, onFill: _fill);
+          }
+          return _History(
+            entries: _services.searchHistory.entries,
+            onSelected: (entry) {
+              _fill(entry);
+              _search(entry);
+            },
+            onRemoved: _services.searchHistory.remove,
+            onCleared: _services.searchHistory.clear,
+          );
+        },
       ),
     );
   }
@@ -147,9 +144,17 @@ class _History extends StatelessWidget {
         ),
         for (final entry in entries)
           ListTile(
-            leading: const Icon(Icons.history_rounded),
+            horizontalTitleGap: 12,
+            minLeadingWidth: 20,
+            leading: const Icon(Icons.history_rounded, color: AppTheme.muted, size: 20),
             title: Text(entry, maxLines: 1, overflow: TextOverflow.ellipsis),
-            trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => onRemoved(entry)),
+            trailing: IconButton(
+              tooltip: 'Quitar búsqueda',
+              icon: const Icon(Icons.close_rounded),
+              iconSize: 18,
+              color: AppTheme.muted,
+              onPressed: () => onRemoved(entry),
+            ),
             onTap: () => onSelected(entry),
           ),
       ],
