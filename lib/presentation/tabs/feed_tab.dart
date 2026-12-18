@@ -107,6 +107,7 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
             onRefresh: _home.refresh,
             isLoading: _home.isLoading,
             showFailedChannels: filter == HomeFilter.subscriptions,
+            insetVideoTiles: true,
           ),
         ),
       ],

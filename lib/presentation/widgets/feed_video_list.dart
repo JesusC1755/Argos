@@ -19,6 +19,7 @@ class FeedVideoList extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final bool? isLoading;
   final bool showFailedChannels;
+  final bool insetVideoTiles;
 
   const FeedVideoList({
     super.key,
@@ -29,6 +30,7 @@ class FeedVideoList extends StatelessWidget {
     this.onRefresh,
     this.isLoading,
     this.showFailedChannels = true,
+    this.insetVideoTiles = false,
   });
 
   @override
@@ -46,6 +48,7 @@ class FeedVideoList extends StatelessWidget {
             video: video,
             progress: services.watchHistory.progressOf(video.id),
             onTap: () => openVideo(services, video),
+            inset: insetVideoTiles,
           );
         },
       ),

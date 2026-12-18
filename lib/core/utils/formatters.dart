@@ -1,4 +1,26 @@
 class Formatters {
+  static final RegExp _viewCount = RegExp(
+    r'^([0-9]+(?:[.,][0-9]+)*)(?:\s*(mil\s+millones|millones|millón|mil|[km]))?\s+(?:de\s+)?(?:visualizaci(?:ón|ones)|vistas?)$',
+    caseSensitive: false,
+  );
+
+  /// Acorta los recuentos en español para Inicio. Conserva los textos que no reconoce.
+  static String? compactViewCount(String? text) {
+    if (text == null) return null;
+    final match = _viewCount.firstMatch(text.trim());
+    if (match == null) return text;
+
+    final count = match[1]!;
+    final unit = switch (match[2]?.toLowerCase()) {
+      'k' || 'mil' => ' mil',
+      'm' || 'millón' || 'millones' => ' M',
+      null => '',
+      _ => ' mil M',
+    };
+    final label = count == '1' && unit.isEmpty ? 'vista' : 'vistas';
+    return '$count$unit $label';
+  }
+
   static String formatDuration(int? totalSeconds) {
     if (totalSeconds == null || totalSeconds <= 0) return '00:00';
     final hours = totalSeconds ~/ 3600;
