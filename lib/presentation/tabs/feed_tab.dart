@@ -43,13 +43,13 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset('assets/images/argos_logo.png', width: 32, height: 32, filterQuality: FilterQuality.medium),
-            const SizedBox(width: 10),
-            const Text('Argos'),
-          ],
+        title: Image.asset(
+          'assets/images/argos_logo.png',
+          width: 104,
+          height: 34,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          semanticLabel: 'Argos',
         ),
         actions: [
           IconButton(
