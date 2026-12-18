@@ -1,3 +1,4 @@
+import 'package:argos/core/theme/app_theme.dart';
 import 'package:argos/presentation/widgets/search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,8 +13,11 @@ void main() {
     return controller;
   }
 
-  testWidgets('sin texto no enseña la X', (tester) async {
+  testWidgets('sin texto muestra Buscar en gris y oculta la X', (tester) async {
     await pump(tester);
+    expect(find.text('Buscar'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration?.hintStyle?.color, AppTheme.muted);
     expect(find.byIcon(Icons.close_rounded), findsNothing);
   });
 
