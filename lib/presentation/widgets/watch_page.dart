@@ -8,13 +8,12 @@ import 'comments_card.dart';
 import 'comments_sheet.dart';
 import 'download_sheet.dart';
 import 'description_sheet.dart';
-import 'quality_sheet.dart';
 import 'related_videos_slivers.dart';
 import 'share_sheet.dart';
 import 'video_title_header.dart';
 
 /// Lo que va debajo del video cuando se ve en grande: título, canal con su botón
-/// Suscribirse, calidad, botón de descarga y su progreso, y debajo los videos relacionados, que
+/// Suscribirse, compartir, descargar y los videos relacionados, que
 /// cargan más al llegar al final. [bottomPadding] deja libre el hueco de los botones del sistema.
 class WatchPage extends StatefulWidget {
   final AppServices services;
@@ -80,7 +79,8 @@ class _WatchPageState extends State<WatchPage> {
         services.watchHistory,
       ]),
       builder: (context, _) {
-        final info = downloads.info;
+        final analyzed = downloads.info;
+        final info = analyzed?.url == video.url ? analyzed : null;
         return CustomScrollView(
           controller: _scroll,
           slivers: [
@@ -90,9 +90,8 @@ class _WatchPageState extends State<WatchPage> {
                 children: [
                   if (player.state.error != null) _PlaybackError(player.state.error!),
                   _title(context, info),
-                  _channel(),
+                  _channel(context, info),
                   if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
-                  _actions(context, info),
                   if (services.comments.isVisible) _comments(context),
                 ],
               ),
@@ -120,9 +119,10 @@ class _WatchPageState extends State<WatchPage> {
 
   /// El canal sale de los datos del video; mientras llegan (o si fallan) se muestra el nombre que
   /// ya se conocía y el botón Suscribirse espera.
-  Widget _channel() {
+  Widget _channel(BuildContext context, MediaInfo? info) {
     final channel = services.videoDetails.details?.channel;
     final channelId = channel?.id ?? video.channelId;
+    final downloads = services.downloads;
     return ChannelRow(
       name: channel?.name ?? video.channel,
       avatarUrl: channel?.avatarUrl,
@@ -130,6 +130,24 @@ class _WatchPageState extends State<WatchPage> {
       subscribed: channel == null ? null : services.subscriptions.isSubscribed(channel.id),
       onOpen: channelId == null ? null : () => onOpenChannel(channelId),
       onToggleSubscription: channel == null ? null : () => services.subscriptions.toggle(channel),
+      isDownloading: downloads.isDownloading,
+      onShare: () => showShareSheet(
+        context,
+        share: services.share,
+        link: video.shareUrl,
+        subject: info?.title ?? video.title,
+      ),
+      onDownload: info == null || (info.videoOptions.isEmpty && info.audioOptions.isEmpty)
+          ? null
+          : () => showDownloadSheet(
+                context,
+                info: info,
+                onSelected: (option) {
+                  if (mounted && identical(downloads.info, info) && info.url == services.nowPlaying.video?.url) {
+                    downloads.start(option);
+                  }
+                },
+              ),
     );
   }
 
@@ -156,50 +174,6 @@ class _WatchPageState extends State<WatchPage> {
                 },
                 onOpenChannel: onOpenChannel,
               ),
-    );
-  }
-
-  /// Compartir se puede desde el principio; calidad y descarga esperan al análisis del video.
-  Widget _actions(BuildContext context, MediaInfo? info) {
-    final player = services.player;
-    final downloads = services.downloads;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          if (info != null) ...[
-            OutlinedButton.icon(
-              icon: const Icon(Icons.high_quality_rounded),
-              label: Text(player.quality?.label ?? 'Calidad'),
-              onPressed: () => showQualitySheet(
-                context,
-                options: info.videoOptions,
-                current: player.quality,
-                onSelected: (option) => player.play(info, option),
-              ),
-            ),
-            FilledButton.icon(
-              icon: const Icon(Icons.download_rounded),
-              label: const Text('Descargar'),
-              onPressed: downloads.isDownloading
-                  ? null
-                  : () => showDownloadSheet(context, info: info, onSelected: downloads.start),
-            ),
-          ],
-          OutlinedButton.icon(
-            icon: const Icon(Icons.share_rounded),
-            label: const Text('Compartir'),
-            onPressed: () => showShareSheet(
-              context,
-              share: services.share,
-              link: video.shareUrl,
-              subject: info?.title ?? video.title,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

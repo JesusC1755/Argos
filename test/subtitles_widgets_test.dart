@@ -170,8 +170,9 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     });
 
-    Future<void> pump(WidgetTester tester) async {
+    Future<void> pump(WidgetTester tester, {VoidCallback? onQuality}) async {
       final controls = PlayerControlsController(player: player)..show();
+      addTearDown(controls.dispose);
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
           body: ListenableBuilder(
@@ -184,6 +185,7 @@ void main() {
               padding: EdgeInsets.zero,
               onMinimize: () {},
               onCaptions: () => captionsTaps++,
+              onQuality: onQuality,
               onPip: () {},
               onToggleFullscreen: () {},
               onPrevious: null,
@@ -198,6 +200,20 @@ void main() {
       await pump(tester);
       await tester.tap(find.byIcon(Icons.closed_caption_off_rounded));
       expect(captionsTaps, 1);
+    });
+
+    testWidgets('HD queda entre CC y la ventana flotante y abre las calidades', (tester) async {
+      var qualityTaps = 0;
+      await pump(tester, onQuality: () => qualityTaps++);
+      final captions = find.byIcon(Icons.closed_caption_off_rounded);
+      final quality = find.byIcon(Icons.hd_outlined);
+      final pip = find.byIcon(Icons.picture_in_picture_alt_rounded);
+
+      expect(tester.getCenter(quality).dx, greaterThan(tester.getCenter(captions).dx));
+      expect(tester.getCenter(quality).dx, lessThan(tester.getCenter(pip).dx));
+      await tester.tap(quality);
+      expect(qualityTaps, 1);
+      expect(captionsTaps, 0);
     });
 
     testWidgets('con subtítulos puestos se ve relleno', (tester) async {

@@ -9,6 +9,7 @@ import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
 import '../controllers/player_controls_controller.dart';
 import 'player_controls_overlay.dart';
+import 'quality_sheet.dart';
 import 'subtitle_overlay.dart';
 import 'subtitles_sheet.dart';
 import 'video_surface.dart';
@@ -345,6 +346,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
                 padding: widget.systemInsets,
                 onMinimize: () => _settle(false),
                 onCaptions: _openCaptions,
+                onQuality: _services.player.hasVideo ? _openQuality : null,
                 onPip: _enterPip,
                 onToggleFullscreen: _services.fullscreen.toggle,
                 onPrevious: _services.queue.canGoPrevious ? _services.queue.previous : null,
@@ -360,6 +362,23 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _openQuality() async {
+    final info = _services.downloads.info;
+    if (info == null || info.videoOptions.isEmpty || info.url != _services.nowPlaying.video?.url) return;
+
+    final player = _services.player;
+    await showQualitySheet(
+      context,
+      options: info.videoOptions,
+      current: player.quality,
+      onSelected: (option) {
+        if (mounted && identical(_services.downloads.info, info) && info.url == _services.nowPlaying.video?.url) {
+          player.play(info, option);
+        }
+      },
     );
   }
 

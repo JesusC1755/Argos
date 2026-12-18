@@ -5,7 +5,7 @@ import '../controllers/player_controller.dart';
 import '../controllers/player_controls_controller.dart';
 import '../controllers/subtitles_controller.dart';
 
-/// Controles sobre el video en grande: minimizar (fuera de pantalla completa), subtítulos y ventana
+/// Controles sobre el video en grande: minimizar (fuera de pantalla completa), subtítulos, calidad y ventana
 /// flotante arriba; anterior, play/pausa y siguiente en el centro; y abajo el tiempo, la pantalla completa
 /// y la barra de posición. Se ven u ocultan según [controls]; ocultos dejan pasar los toques al video.
 class PlayerControlsOverlay extends StatelessWidget {
@@ -19,6 +19,7 @@ class PlayerControlsOverlay extends StatelessWidget {
 
   final VoidCallback onMinimize;
   final VoidCallback onCaptions;
+  final VoidCallback? onQuality;
   final VoidCallback onPip;
   final VoidCallback onToggleFullscreen;
 
@@ -35,6 +36,7 @@ class PlayerControlsOverlay extends StatelessWidget {
     required this.padding,
     required this.onMinimize,
     required this.onCaptions,
+    this.onQuality,
     required this.onPip,
     required this.onToggleFullscreen,
     required this.onPrevious,
@@ -90,6 +92,11 @@ class PlayerControlsOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _captionsButton(),
+                  IconButton(
+                    tooltip: 'Calidad de reproducción',
+                    icon: const Icon(Icons.hd_outlined),
+                    onPressed: onQuality == null ? null : _touch(onQuality!),
+                  ),
                   IconButton(
                     tooltip: 'Ventana flotante',
                     icon: const Icon(Icons.picture_in_picture_alt_rounded),
