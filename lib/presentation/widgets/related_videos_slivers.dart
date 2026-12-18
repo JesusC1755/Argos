@@ -16,25 +16,30 @@ List<Widget> relatedVideoSlivers(AppServices services) {
     if (filters.length > 1)
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 12),
+          padding: const EdgeInsets.only(top: 8),
           child: FilterChipBar<RelatedFilter>(
             options: filters,
             selected: related.filter,
             label: (filter) => _label(filter, related.channelName),
             onSelected: related.select,
+            useFeedStyle: true,
           ),
         ),
       ),
-    SliverList.builder(
-      itemCount: videos.length,
-      itemBuilder: (context, index) {
-        final video = videos[index];
-        return VideoTile(
-          video: video,
-          progress: services.watchHistory.progressOf(video.id),
-          onTap: () => openVideo(services, video),
-        );
-      },
+    SliverPadding(
+      padding: const EdgeInsets.only(top: 8),
+      sliver: SliverList.builder(
+        itemCount: videos.length,
+        itemBuilder: (context, index) {
+          final video = videos[index];
+          return VideoTile(
+            video: video,
+            inset: true,
+            progress: services.watchHistory.progressOf(video.id),
+            onTap: () => openVideo(services, video),
+          );
+        },
+      ),
     ),
     SliverToBoxAdapter(child: _RelatedFooter(services)),
   ];
