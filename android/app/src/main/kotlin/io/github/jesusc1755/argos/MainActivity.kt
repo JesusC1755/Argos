@@ -167,7 +167,7 @@ class MainActivity : FlutterActivity() {
                     engineScope.launch {
                         try {
                             val started = System.currentTimeMillis()
-                            val json = YouTubeAnalysis.analyze(applicationContext, url)
+                            val json = YouTubeAnalysis.cachedOrAnalyze(applicationContext, url)
                             Log.i(TAG, "Análisis: ${System.currentTimeMillis() - started} ms")
                             withContext(Dispatchers.Main) { result.success(json) }
                         } catch (e: Throwable) {

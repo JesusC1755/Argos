@@ -6,8 +6,8 @@ import java.io.IOException
 import java.security.MessageDigest
 
 /**
- * Análisis de un enlace de YouTube con caché: la descarga reutiliza el JSON del análisis y no
- * repite la petición al API. Las URLs de los streams caducan a las ~6 h; 3 h deja margen.
+ * Análisis de un enlace de YouTube con caché para la reproducción y la descarga.
+ * Las URLs de los streams caducan a las ~6 h; 3 h deja margen.
  */
 object YouTubeAnalysis {
     private const val TTL_MS = 3L * 60 * 60 * 1000
@@ -20,6 +20,10 @@ object YouTubeAnalysis {
             .take(32)
         return File(dir(context), "$hash.json")
     }
+
+    /** Reutiliza un análisis vigente antes de consultar a YouTube. */
+    fun cachedOrAnalyze(context: Context, url: String): String =
+        cached(context, url) ?: analyze(context, url)
 
     /** Consulta a YouTube, guarda el resultado en la caché y lo devuelve. */
     fun analyze(context: Context, url: String): String {

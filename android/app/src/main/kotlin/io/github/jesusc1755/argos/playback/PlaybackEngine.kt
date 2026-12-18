@@ -196,7 +196,7 @@ class PlaybackEngine private constructor(context: Context) {
         loadJob = scope.launch {
             try {
                 val analysis = withContext(Dispatchers.IO) {
-                    YouTubeAnalysis.cached(appContext, next.url) ?: YouTubeAnalysis.analyze(appContext, next.url)
+                    YouTubeAnalysis.cachedOrAnalyze(appContext, next.url)
                 }
                 val tracks = StreamSelector.select(StreamSelector.formatsOf(analysis), next.height, withVideo = true)
                 player.setMediaSource(MergingMediaSource(sourceOf(tracks.video!!, next.metadata), sourceOf(tracks.audio)), startMs)
