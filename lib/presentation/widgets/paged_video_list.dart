@@ -15,6 +15,7 @@ class PagedVideoList extends StatefulWidget {
   /// Se muestra encima de los videos, dentro de la misma lista.
   final Widget? header;
   final String emptyText;
+  final bool insetVideoTiles;
 
   /// Lo que hace "Reintentar" cuando falla la primera página.
   final VoidCallback onRetry;
@@ -26,6 +27,7 @@ class PagedVideoList extends StatefulWidget {
     required this.emptyText,
     required this.onRetry,
     this.header,
+    this.insetVideoTiles = false,
   });
 
   @override
@@ -79,6 +81,7 @@ class _PagedVideoListState extends State<PagedVideoList> {
 
   Widget _tile(BuildContext context, VideoSummary video) => VideoTile(
         video: video,
+        inset: widget.insetVideoTiles,
         progress: widget.services.watchHistory.progressOf(video.id),
         onTap: () => openVideo(widget.services, video),
       );

@@ -64,6 +64,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           header: _channelCard(context),
           emptyText: 'Sin resultados para "${_results.query}"',
           onRetry: () => _results.search(_results.query),
+          insetVideoTiles: true,
         ),
       ),
     );
