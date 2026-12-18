@@ -8,7 +8,7 @@ import '../widgets/feed_video_list.dart';
 import '../widgets/filter_chip_bar.dart';
 
 /// Suscripciones: la fila de canales (con punto azul si tienen novedades), unos filtros y los
-/// videos de los canales suscritos. Tocar un canal filtra la lista; "Todos" abre la lista completa.
+/// videos de los canales suscritos. Tocar un canal filtra la lista y «Canales» abre la lista completa.
 class SubscriptionsTab extends StatefulWidget {
   final AppServices services;
 
@@ -23,7 +23,7 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
     SubscriptionsFilter.all: 'Todos',
     SubscriptionsFilter.today: 'Hoy',
     SubscriptionsFilter.unwatched: 'No vistos',
-    SubscriptionsFilter.resume: 'Continuar viendo',
+    SubscriptionsFilter.resume: 'Seguir viendo',
   };
 
   AppServices get _services => widget.services;
@@ -57,6 +57,7 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
             videos: _view.videos,
             header: _header(context),
             emptyText: 'No hay videos con este filtro',
+            insetVideoTiles: true,
           );
         },
       ),
@@ -77,23 +78,31 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
           onSelected: (channel) => _view.toggleChannel(channel.id),
           onShowAll: () => openAllSubscriptions(context, _services),
         ),
+        if (selected != null)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(selected.name, style: Theme.of(context).textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                TextButton.icon(
+                  onPressed: () => openChannel(context, _services, selected.id),
+                  icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text('Ver canal'),
+                ),
+              ],
+            ),
+          ),
         FilterChipBar<SubscriptionsFilter>(
           options: _filterLabels.keys.toList(),
           selected: _view.filter,
           label: (filter) => _filterLabels[filter]!,
           onSelected: _view.setFilter,
+          useFeedStyle: true,
         ),
-        if (selected != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-            child: Row(
-              children: [
-                Expanded(child: Text(selected.name, style: Theme.of(context).textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                TextButton(onPressed: () => openChannel(context, _services, selected.id), child: const Text('Ver canal')),
-              ],
-            ),
-          ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
       ],
     );
   }

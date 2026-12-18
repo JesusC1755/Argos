@@ -6,7 +6,7 @@ import '../../domain/models/video_summary.dart';
 
 /// Un video de una lista: miniatura con la duración, título y "canal · vistas · publicado".
 /// [progress] (0 a 1) dibuja una barra con lo que ya se vio; [trailing] va a la derecha del título.
-/// [inset] añade el margen y las esquinas redondeadas de las tarjetas de Inicio.
+/// [inset] añade el margen y las esquinas redondeadas de Inicio y Suscripciones.
 class VideoTile extends StatelessWidget {
   final VideoSummary video;
   final VoidCallback onTap;

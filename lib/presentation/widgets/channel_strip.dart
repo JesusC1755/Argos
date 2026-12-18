@@ -4,7 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../domain/models/channel_info.dart';
 
 /// Fila horizontal con el avatar y el nombre de cada canal suscrito. Un punto azul marca los que
-/// tienen videos nuevos y el canal elegido se resalta. A la derecha queda fijo "Todos", como un
+/// tienen videos nuevos y el canal elegido se resalta. A la derecha queda fijo «Canales», como un
 /// avatar más con su icono, y la fila se difumina en ese borde para avisar de que hay más canales.
 class ChannelStrip extends StatelessWidget {
   /// Ancho del difuminado del borde derecho de la fila.
@@ -27,8 +27,11 @@ class ChannelStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final labelStyle = Theme.of(context).textTheme.bodySmall;
+    final fontSize = MediaQuery.textScalerOf(context).scale(labelStyle?.fontSize ?? 12);
+    final labelHeight = fontSize * (labelStyle?.height ?? 1.4);
     return SizedBox(
-      height: 104,
+      height: 80 + labelHeight.ceilToDouble(),
       child: Row(
         children: [
           Expanded(
@@ -159,7 +162,12 @@ class _ShowAll extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text('Todos', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600)),
+            Text(
+              'Canales',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
