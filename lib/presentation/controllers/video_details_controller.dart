@@ -35,6 +35,7 @@ class VideoDetailsController extends ChangeNotifier {
   /// Datos del video que suena; null mientras llegan, si falla o si no hay video.
   VideoDetails? get details => _details;
   String? get videoId => _videoId;
+  bool get isLoading => _loading != null;
 
   void _onNowPlayingChanged() {
     final id = _nowPlaying.video?.id;
@@ -62,13 +63,20 @@ class VideoDetailsController extends ChangeNotifier {
   }
 
   Future<VideoDetails?> _load(String id) {
+    final pending = _loading;
+    if (pending != null) return pending;
+
     final generation = _generation;
-    return _loading ??= _readDetails(id, generation).whenComplete(() {
+    final request = _readDetails(id, generation).whenComplete(() {
       if (generation == _generation) {
         _loading = null;
         _manualRequest = false;
+        notifyListeners();
       }
     });
+    _loading = request;
+    notifyListeners();
+    return request;
   }
 
   Future<VideoDetails?> _readDetails(String id, int generation) async {
@@ -92,7 +100,6 @@ class VideoDetailsController extends ChangeNotifier {
       _cache[id] = details;
       if (_cache.length > _cacheSize) _cache.remove(_cache.keys.first);
       _details = details;
-      notifyListeners();
       return details;
     } catch (e, st) {
       talker.error('No se pudieron pedir los datos del video', e, st);

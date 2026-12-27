@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app_services.dart';
-import '../navigation.dart';
 import '../controllers/related_videos_controller.dart';
+import '../navigation.dart';
 import 'filter_chip_bar.dart';
 import 'video_tile.dart';
 
@@ -12,6 +12,7 @@ List<Widget> relatedVideoSlivers(AppServices services) {
   final related = services.related;
   final videos = related.visibleItems;
   final filters = related.availableFilters;
+  final loadingFirst = videos.isEmpty && (related.isLoading || services.videoDetails.isLoading);
   return [
     if (filters.length > 1)
       SliverToBoxAdapter(
@@ -28,18 +29,20 @@ List<Widget> relatedVideoSlivers(AppServices services) {
       ),
     SliverPadding(
       padding: const EdgeInsets.only(top: 8),
-      sliver: SliverList.builder(
-        itemCount: videos.length,
-        itemBuilder: (context, index) {
-          final video = videos[index];
-          return VideoTile(
-            video: video,
-            inset: true,
-            progress: services.watchHistory.progressOf(video.id),
-            onTap: () => openVideo(services, video),
-          );
-        },
-      ),
+      sliver: loadingFirst
+          ? const SliverToBoxAdapter(child: VideoListSkeleton(inset: true, count: 2))
+          : SliverList.builder(
+              itemCount: videos.length,
+              itemBuilder: (context, index) {
+                final video = videos[index];
+                return VideoTile(
+                  video: video,
+                  inset: true,
+                  progress: services.watchHistory.progressOf(video.id),
+                  onTap: () => openVideo(services, video),
+                );
+              },
+            ),
     ),
     SliverToBoxAdapter(child: _RelatedFooter(services)),
   ];
@@ -60,9 +63,7 @@ class _RelatedFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final related = services.related;
     if (related.isLoadingMore) {
-      return const Padding(
-          padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator()));
+      return const VideoListSkeleton(inset: true, count: 1);
     }
     final error = related.error;
     if (error == null) return const SizedBox(height: 24);

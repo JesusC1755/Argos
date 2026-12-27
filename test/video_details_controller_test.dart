@@ -113,11 +113,18 @@ void main() {
 
   test('la respuesta tardía de un video anterior no pisa a la del actual', () async {
     engine.gates[_a.id] = Completer<VideoDetails>();
+    engine.gates[_b.id] = Completer<VideoDetails>();
     await nowPlaying.open(_a);
+    expect(details.isLoading, isTrue);
     await nowPlaying.open(_b);
-    await settle();
     engine.gates[_a.id]!.complete(_details('A'));
     await settle();
+    expect(details.isLoading, isTrue);
+    expect(details.details, isNull);
+
+    engine.gates[_b.id]!.complete(_details('B'));
+    await settle();
+    expect(details.isLoading, isFalse);
     expect(details.details?.channel.name, 'B');
   });
 
@@ -125,6 +132,7 @@ void main() {
     engine.byId.remove(_a.id);
     await nowPlaying.open(_a);
     await settle();
+    expect(details.isLoading, isFalse);
     expect(details.details, isNull);
     expect(nowPlaying.video, _a);
   });
