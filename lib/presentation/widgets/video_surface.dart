@@ -9,8 +9,9 @@ import 'video_tile.dart';
 class VideoSurface extends StatelessWidget {
   final PlayerController player;
   final String? thumbnailUrl;
+  final bool isPreparing;
 
-  const VideoSurface({super.key, required this.player, required this.thumbnailUrl});
+  const VideoSurface({super.key, required this.player, required this.thumbnailUrl, required this.isPreparing});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +21,7 @@ class VideoSurface extends StatelessWidget {
       children: [
         VideoThumbnail(url: thumbnailUrl),
         if (player.hasVideo) const IgnorePointer(child: AndroidView(viewType: NativePlayerEngine.viewType)),
-        if (player.state.isBuffering || !player.hasVideo) const Center(child: CircularProgressIndicator()),
+        if (player.state.isBuffering || (isPreparing && !player.hasVideo)) const Center(child: CircularProgressIndicator()),
       ],
     );
   }

@@ -68,10 +68,12 @@ class _WatchPageState extends State<WatchPage> {
   Widget build(BuildContext context) {
     final player = services.player;
     final downloads = services.downloads;
+    final nowPlaying = services.nowPlaying;
     return ListenableBuilder(
       listenable: Listenable.merge([
         player,
         downloads,
+        nowPlaying,
         services.videoDetails,
         services.subscriptions,
         services.related,
@@ -81,6 +83,9 @@ class _WatchPageState extends State<WatchPage> {
       builder: (context, _) {
         final analyzed = downloads.info;
         final info = analyzed?.url == video.url ? analyzed : null;
+        final requested = nowPlaying.requestedVideo;
+        final analysisError = downloads.error;
+        final playerError = player.state.error;
         return CustomScrollView(
           controller: _scroll,
           slivers: [
@@ -88,10 +93,21 @@ class _WatchPageState extends State<WatchPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (player.state.error != null) _PlaybackError(player.state.error!),
+                  if (playerError != null && !player.state.verificationRequired) _PlaybackError(playerError),
                   _title(context, info),
                   _channel(context, info),
-                  if (downloads.error != null) _ErrorText(downloads.error!, onRetry: services.nowPlaying.retry),
+                  if (requested != null && analysisError != null)
+                    _ErrorText(
+                      requested.id == video.id ? analysisError : '$analysisError\n${requested.title}',
+                      onRetry: nowPlaying.isPreparing ? null : nowPlaying.retry,
+                    ),
+                  if (player.state.verificationRequired && analysisError == null && playerError != null)
+                    _ErrorText(playerError, onRetry: nowPlaying.isPreparing ? null : nowPlaying.retry),
+                  if (requested != null && requested.id != video.id && nowPlaying.isPreparing)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Text('Cargando ${requested.title}…', maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ),
                   if (services.comments.isVisible) _comments(context),
                 ],
               ),
@@ -190,7 +206,7 @@ class _PlaybackError extends StatelessWidget {
 
 class _ErrorText extends StatelessWidget {
   final String text;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
 
   const _ErrorText(this.text, {required this.onRetry});
 

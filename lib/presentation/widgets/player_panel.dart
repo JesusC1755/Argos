@@ -123,11 +123,18 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
       child: Center(
         child: AspectRatio(
           aspectRatio: _services.player.state.aspectRatio,
-          child: VideoSurface(key: _surfaceKey, player: _services.player, thumbnailUrl: video.thumbnailUrl),
+          child: _videoSurface(video),
         ),
       ),
     );
   }
+
+  Widget _videoSurface(VideoSummary video) => VideoSurface(
+        key: _surfaceKey,
+        player: _services.player,
+        thumbnailUrl: video.thumbnailUrl,
+        isPreparing: _services.nowPlaying.isPreparing,
+      );
 
   Widget _panel(BuildContext context, VideoSummary video, Size size) {
     final fullscreen = _services.fullscreen.isFullscreen;
@@ -202,7 +209,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
                   child: Center(
                     child: AspectRatio(
                       aspectRatio: _services.player.state.aspectRatio,
-                      child: VideoSurface(key: _surfaceKey, player: _services.player, thumbnailUrl: video.thumbnailUrl),
+                      child: _videoSurface(video),
                     ),
                   ),
                 ),
