@@ -11,8 +11,17 @@ class SearchField extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onClear;
   final bool autofocus;
+  final String hintText;
 
-  const SearchField({super.key, required this.controller, this.onSubmitted, this.onTap, this.onClear, this.autofocus = false});
+  const SearchField({
+    super.key,
+    required this.controller,
+    this.onSubmitted,
+    this.onTap,
+    this.onClear,
+    this.autofocus = false,
+    this.hintText = 'Buscar',
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +35,7 @@ class SearchField extends StatelessWidget {
         readOnly: onTap != null,
         onTap: onTap,
         decoration: InputDecoration(
-          hintText: 'Buscar',
+          hintText: hintText,
           hintStyle: const TextStyle(color: AppTheme.muted),
           prefixIcon: const Icon(Icons.search_rounded),
           suffixIcon: value.text.isEmpty

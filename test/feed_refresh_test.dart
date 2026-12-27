@@ -68,8 +68,16 @@ void main() {
     await tester.tap(find.byIcon(Icons.history_rounded));
     await tester.pump();
     expect(tester.widget<CompactNavBar>(find.byType(CompactNavBar)).selectedIndex, 2);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
     await tester.pump(const Duration(seconds: 3));
     expect(searches, isEmpty);
 
