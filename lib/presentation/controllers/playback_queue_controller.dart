@@ -61,7 +61,7 @@ class PlaybackQueueController extends ChangeNotifier {
     final ended = _nowPlaying.player.state.isEnded;
     final justEnded = ended && !_wasEnded;
     _wasEnded = ended;
-    if (justEnded && _autoplay) next();
+    if (justEnded && _autoplay && !_nowPlaying.isPreparing && !_nowPlaying.verificationPending) next();
   }
 
   @override

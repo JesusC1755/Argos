@@ -89,7 +89,7 @@ class SubtitlesController extends ChangeNotifier {
   }
 
   void _onPlayerChanged() {
-    if (!_autoLoadPending || _nowPlaying.isPreparing || !_player.state.isPlaying) return;
+    if (!_autoLoadPending || _nowPlaying.isPreparing || _nowPlaying.verificationPending || !_player.state.isPlaying) return;
     _autoLoadPending = false;
     loadTracks();
   }

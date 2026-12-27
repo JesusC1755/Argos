@@ -22,6 +22,7 @@ class DownloadController extends ChangeNotifier {
   DownloadProgress? _progress;
   StreamSubscription<DownloadProgress>? _subscription;
   bool _isAnalyzing = false;
+  bool _verificationRequired = false;
   String? _error;
 
   MediaInfo? get info => _info;
@@ -29,6 +30,7 @@ class DownloadController extends ChangeNotifier {
 
   /// Último error al analizar el enlace, en texto para mostrar.
   String? get error => _error;
+  bool get verificationRequired => _verificationRequired;
 
   /// Para descartar el resultado de un análisis que ya se reemplazó por otro.
   int _analysisGeneration = 0;
@@ -36,31 +38,38 @@ class DownloadController extends ChangeNotifier {
   bool get isDownloading =>
       _progress?.status == DownloadStatus.downloading || _progress?.status == DownloadStatus.processing;
 
-  /// Analiza el enlace de YouTube y deja disponibles [info] y sus calidades.
-  Future<void> analyze(String url) async {
+  /// Deja disponibles las calidades del video que quedó a cargo del reproductor.
+  void setMediaInfo(MediaInfo? info) {
+    if (identical(_info, info)) return;
+    _info = info;
+    notifyListeners();
+  }
+
+  /// Pide las calidades sin reemplazar los datos del video que sigue sonando.
+  Future<MediaInfo?> analyze(String url) async {
     final validation = YouTubeUrl.validate(url);
     final generation = ++_analysisGeneration;
-    _isAnalyzing = true;
-    _info = null;
-    _progress = null;
+    _isAnalyzing = validation.isValid;
+    _verificationRequired = false;
     _error = validation.errorMessage;
     notifyListeners();
-    if (!validation.isValid) {
-      _isAnalyzing = false;
-      notifyListeners();
-      return;
-    }
+    if (!validation.isValid) return null;
 
     try {
       final info = await _engine.analyzeUrl(validation.cleanUrl!);
-      if (generation != _analysisGeneration) return;
-      _info = info;
+      return generation == _analysisGeneration ? info : null;
     } catch (e) {
-      if (generation != _analysisGeneration) return;
-      _error = 'Error al analizar el enlace: $e';
+      if (generation == _analysisGeneration) {
+        _verificationRequired = e is YouTubeVerificationRequired;
+        _error = e is YouTubeVerificationRequired ? e.toString() : 'Error al analizar el enlace: $e';
+      }
+      return null;
+    } finally {
+      if (generation == _analysisGeneration) {
+        _isAnalyzing = false;
+        notifyListeners();
+      }
     }
-    _isAnalyzing = false;
-    notifyListeners();
   }
 
   /// Descarga el video o el audio analizado con la calidad [option].

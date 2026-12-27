@@ -16,15 +16,20 @@ class NowPlayingController extends ChangeNotifier {
   final WatchHistoryController _history;
 
   NowPlayingController({required this.player, required this.downloads, required WatchHistoryController history})
-      : _history = history;
+      : _history = history {
+    player.addListener(_onPlayerChanged);
+  }
 
   VideoSummary? _video;
+  VideoSummary? _requestedVideo;
+  bool _returningToPrevious = false;
   PlaybackProgressRecorder? _recorder;
 
   /// Para descartar el arranque de un video que ya se reemplazó por otro.
   int _generation = 0;
 
   bool _isPreparing = false;
+  bool _verificationPending = false;
   bool _expanded = false;
 
   /// Los videos que se vieron antes del actual en esta sesión, el último al final.
@@ -32,9 +37,19 @@ class NowPlayingController extends ChangeNotifier {
 
   /// El video cargado; null si no hay ninguno.
   VideoSummary? get video => _video;
+  VideoSummary? get requestedVideo => _requestedVideo;
 
   /// El video actual está obteniendo sus pistas o arrancando el reproductor.
   bool get isPreparing => _isPreparing;
+
+  /// La última consulta nueva pidió verificación. Un resultado de caché no confirma recuperación.
+  bool get verificationPending => _verificationPending;
+
+  void _onPlayerChanged() {
+    if (!player.state.verificationRequired || _verificationPending) return;
+    _verificationPending = true;
+    notifyListeners();
+  }
 
   /// El video se ve en grande (pantalla completa); si no, queda en la tarjeta flotante.
   bool get isExpanded => _expanded;
@@ -57,26 +72,24 @@ class NowPlayingController extends ChangeNotifier {
 
   /// Muestra [video]. Si ya es el que suena no hace nada, así que volver a su pantalla no lo reinicia.
   /// El que sonaba queda en la lista de vistos, para poder volver con [openPrevious].
-  Future<void> open(VideoSummary video) async {
-    if (_video?.id == video.id) return;
-    final current = _video;
-    if (current != null) {
-      _previous.add(current);
-      if (_previous.length > _historySize) _previous.removeAt(0);
-    }
-    await _start(video);
+  Future<void> open(VideoSummary video) {
+    if (player.hasVideo && _video?.id == video.id) return Future.value();
+    if (_isPreparing && _requestedVideo?.id == video.id) return Future.value();
+    return _start(video);
   }
 
   /// Vuelve al video visto justo antes. Sin nada que recuperar no hace nada.
   Future<void> openPrevious() async {
-    if (_previous.isEmpty) return;
-    await _start(_previous.removeLast());
+    final previous = _previous.lastOrNull;
+    if (previous == null || (_isPreparing && _requestedVideo?.id == previous.id)) return;
+    await _start(previous, returningToPrevious: true);
   }
 
   /// Vuelve a intentar con el video actual (tras un error al analizarlo).
   Future<void> retry() {
-    final video = _video;
-    return video == null || _isPreparing ? Future.value() : _start(video);
+    final target = _requestedVideo ?? _video;
+    if (target == null || _isPreparing) return Future.value();
+    return _start(target, returningToPrevious: _returningToPrevious);
   }
 
   /// Detiene el video y lo quita de la tarjeta flotante.
@@ -84,29 +97,53 @@ class NowPlayingController extends ChangeNotifier {
     _generation++;
     _releaseRecorder();
     _video = null;
+    _requestedVideo = null;
+    _returningToPrevious = false;
     _isPreparing = false;
     _previous.clear();
+    downloads.setMediaInfo(null);
     setExpanded(false);
     notifyListeners();
     await player.stop();
   }
 
   /// Analiza el video y lo reproduce en la mejor calidad, desde donde se dejó si ya se había visto.
-  Future<void> _start(VideoSummary video) async {
+  Future<void> _start(VideoSummary video, {bool returningToPrevious = false}) async {
     final generation = ++_generation;
-    _releaseRecorder();
-    _video = video;
+    _requestedVideo = video;
+    _returningToPrevious = returningToPrevious;
+    if (!player.hasVideo) _video = video;
     _isPreparing = true;
     notifyListeners();
     try {
-      if (player.hasVideo) await player.stop();
+      final info = await downloads.analyze(video.url);
       if (generation != _generation) return;
-      await downloads.analyze(video.url);
-      final info = downloads.info;
-      if (generation != _generation || info == null || info.videoOptions.isEmpty) return;
+      if (downloads.verificationRequired) _verificationPending = true;
+      if (info == null) return;
+      if (info.videoOptions.isEmpty) {
+        if (!player.hasVideo) downloads.setMediaInfo(info);
+        return;
+      }
 
+      final previous = player.hasVideo ? _video : null;
+      _releaseRecorder();
+      if (previous != null) await player.stop();
+      if (generation != _generation) return;
+
+      if (returningToPrevious) {
+        _previous.removeLast();
+      } else if (previous != null && previous.id != video.id) {
+        _previous.add(previous);
+        if (_previous.length > _historySize) _previous.removeAt(0);
+      }
+      _video = video;
+      _requestedVideo = null;
+      _returningToPrevious = false;
+      downloads.setMediaInfo(info);
+      notifyListeners();
       await player.play(info, info.videoOptions.first, start: _history.resumeAt(video.id) ?? Duration.zero);
       if (generation != _generation) return;
+      if (!info.fromCache && !player.state.verificationRequired) _verificationPending = false;
       _history.record(video);
       _recorder = PlaybackProgressRecorder(player: player, history: _history, video: video);
     } finally {
@@ -126,6 +163,7 @@ class NowPlayingController extends ChangeNotifier {
   @override
   void dispose() {
     _generation++;
+    player.removeListener(_onPlayerChanged);
     _releaseRecorder();
     super.dispose();
   }

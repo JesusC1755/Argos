@@ -83,8 +83,7 @@ void main() {
     expect(searches, isEmpty);
 
     analysisReply.complete({'json': '{}', 'fromCache': true});
-    await analysis;
-    expect(services.downloads.info?.fromCache, isTrue);
+    expect((await analysis)?.fromCache, isTrue);
     expect(services.downloads.isAnalyzing, isFalse);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();

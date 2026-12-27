@@ -209,11 +209,12 @@ class FakeChannelEngine implements IChannelEngine {
 const hd = StreamOption(label: 'HD (720p)', extension: 'mp4', height: 720);
 const fullHd = StreamOption(label: 'Full HD (1080p)', extension: 'mp4', height: 1080);
 
-MediaInfo mediaInfo(String url, {String title = 'título'}) => MediaInfo(
+MediaInfo mediaInfo(String url, {String title = 'título', bool fromCache = false}) => MediaInfo(
       url: url,
       title: title,
       uploader: 'canal',
       thumbnailUrl: 'https://i.ytimg.com/x.jpg',
+      fromCache: fromCache,
       videoOptions: const [fullHd, hd],
       audioOptions: const [],
     );

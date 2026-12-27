@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/player_state.dart';
+import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/presentation/controllers/download_controller.dart';
 import 'package:argos/presentation/controllers/download_folders_controller.dart';
 import 'package:argos/presentation/controllers/now_playing_controller.dart';
@@ -104,6 +105,64 @@ void main() {
     expect(nowPlaying.video, _b);
     expect(playerEngine.stops, 1);
     expect(playerEngine.loads.map((l) => l.url), [_a.url, _b.url]);
+  });
+
+  test('la verificación deja sonando el video anterior y permite reintentar el nuevo', () async {
+    await nowPlaying.open(_a);
+    playerEngine.controller.add(const PlayerState(isPlaying: true, position: Duration(seconds: 12)));
+    final analysis = Completer<MediaInfo>();
+    mediaEngine.gates[_b.url] = analysis;
+    final opening = nowPlaying.open(_b);
+    expect(nowPlaying.video, _a);
+    expect(nowPlaying.downloads.info?.url, _a.url);
+    expect(playerEngine.stops, 0);
+
+    analysis.completeError(const YouTubeVerificationRequired());
+    await opening;
+    expect(nowPlaying.verificationPending, isTrue);
+    expect(nowPlaying.requestedVideo, _b);
+    expect(nowPlaying.downloads.error, 'YouTube pidió verificar esta reproducción.');
+    expect(nowPlaying.player.state.isPlaying, isTrue);
+    expect(nowPlaying.canGoPrevious, isFalse);
+    expect(playerEngine.stops, 0);
+
+    mediaEngine.gates.remove(_b.url);
+    await nowPlaying.retry();
+    expect(nowPlaying.video, _b);
+    expect(nowPlaying.requestedVideo, isNull);
+    expect(nowPlaying.verificationPending, isFalse);
+    expect(nowPlaying.canGoPrevious, isTrue);
+    expect(playerEngine.stops, 1);
+    expect(store.entries[_a.id]?.position, const Duration(seconds: 12));
+  });
+
+  test('un análisis en caché reproduce el video y mantiene pausadas las consultas automáticas', () async {
+    final rejected = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = rejected;
+    final first = nowPlaying.open(_a);
+    rejected.completeError(const YouTubeVerificationRequired());
+    await first;
+
+    mediaEngine.gates[_b.url] = Completer<MediaInfo>()..complete(mediaInfo(_b.url, fromCache: true));
+    await nowPlaying.open(_b);
+    expect(playerEngine.loads.single.url, _b.url);
+    expect(nowPlaying.verificationPending, isTrue);
+
+    await nowPlaying.open(_c);
+    expect(nowPlaying.verificationPending, isFalse);
+  });
+
+  test('una verificación al renovar las pistas también pausa las consultas', () async {
+    await nowPlaying.open(_a);
+    playerEngine.controller.add(const PlayerState(
+      error: 'YouTube pidió verificar esta reproducción.',
+      verificationRequired: true,
+    ));
+    expect(nowPlaying.verificationPending, isTrue);
+
+    await nowPlaying.retry();
+    expect(nowPlaying.verificationPending, isFalse);
+    expect(nowPlaying.video, _a);
   });
 
   test('reanuda desde donde se dejó', () async {
