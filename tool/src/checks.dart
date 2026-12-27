@@ -31,8 +31,9 @@ class Check {
   final String id;
   final String title;
   final Future<String> Function(CheckContext) run;
+  final bool referenceOnly;
 
-  const Check(this.id, this.title, this.run);
+  const Check(this.id, this.title, this.run, {this.referenceOnly = false});
 }
 
 Never _structure(String message, {String? raw}) => throw CheckFailure(Verdict.structure, message, raw: raw);
@@ -53,8 +54,8 @@ T _parsing<T>(T Function() parse, String what, String raw) {
 }
 
 final List<Check> checks = [
-  Check('analysis', 'Análisis del video (IOS_PRODUCER)', (ctx) async {
-    final reply = await ctx.api.analyze(ctx.videoId);
+  Check('analysis', 'Análisis de referencia (IOS_PRODUCER)', (ctx) async {
+    final reply = await ctx.api.analyzeWithIosProducer(ctx.videoId);
     final json = Classify.json(reply);
     Classify.playability(json);
     final streaming = json['streamingData'];
@@ -70,7 +71,7 @@ final List<Check> checks = [
     final head = await ctx.api.streamHead(video.first['url'] as String);
     Classify.status(head, expected: {200, 206}, what: 'Lectura del stream');
     return '${video.length} formatos de video, ${audio.length} de audio; el stream responde ${head.status}';
-  }),
+  }, referenceOnly: true),
   Check('search', 'Búsqueda y tarjeta del canal (WEB)', (ctx) async {
     final reply = await ctx.api.search(ctx.artistQuery);
     final json = Classify.json(reply);
@@ -146,11 +147,11 @@ final List<Check> checks = [
   }),
 ];
 
-/// Ejecuta [selected] (todas si es null) en orden; una que falla no impide las demás.
+/// Ejecuta en orden las comprobaciones de [only]. Las de referencia requieren selección explícita.
 Future<List<CheckResult>> runChecks(CheckContext ctx, {Set<String>? only}) async {
   final results = <CheckResult>[];
   for (final check in checks) {
-    if (only != null && !only.contains(check.id)) continue;
+    if (only == null ? check.referenceOnly : !only.contains(check.id)) continue;
     try {
       results.add(CheckResult(check.id, Verdict.ok, await check.run(ctx)));
     } on CheckFailure catch (e) {

@@ -3,9 +3,8 @@ import 'dart:convert';
 import 'client_config.dart';
 import 'transport.dart';
 
-/// Las peticiones a YouTube que hace Argos, con los mismos cuerpos y cabeceras que el lado nativo
-/// (`YouTubeExtractor.kt`, `YouTubeWeb.kt`, `YouTubeSubtitles.kt` y `YouTubeSuggestions.kt`).
-/// **Si cambia uno de esos archivos, hay que cambiar este también.**
+/// Peticiones de los clientes propios de Argos, con los cuerpos y las cabeceras del lado nativo.
+/// La consulta de referencia de IOS_PRODUCER sirve para comparar con el extractor anterior.
 class YouTubeApi {
   static const String _base = 'https://www.youtube.com/youtubei/v1';
 
@@ -17,8 +16,8 @@ class YouTubeApi {
 
   YouTubeApi(this._transport, this.config);
 
-  /// `player` con IOS_PRODUCER: el análisis de un video (formatos con URL directa).
-  Future<Reply> analyze(String videoId) {
+  /// Consulta de referencia de IOS_PRODUCER para comprobar formatos con URL directa.
+  Future<Reply> analyzeWithIosProducer(String videoId) {
     final c = config.constants(YouTubeClient.iosProducer);
     final body = {
       'context': {

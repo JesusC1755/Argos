@@ -76,7 +76,7 @@ El actualizador busca el archivo que termina en `-Android-arm64.apk` y, si exist
 
 Interfaz en Flutter y lo nativo en Kotlin, comunicados por canales de plataforma.
 
-- **Extracción de YouTube sin yt-dlp:** una petición a `/youtubei/v1/player` con el cliente `IOS_PRODUCER` devuelve URLs directas H.264 + AAC. La búsqueda, los canales, la descripción, los comentarios y los relacionados usan el cliente WEB; los subtítulos, el cliente `IOS`. Las versiones de los clientes están en `YouTubeClients.kt`: si YouTube las rechaza, hay que actualizarlas. YouTube puede pedir «confirmar que no eres un bot» o limitar las peticiones (error 429): Argos no lo esquiva, y por eso al abrir un video solo pide lo imprescindible y deja los comentarios y los subtítulos para cuando ya suena.
+- **Extracción de YouTube:** [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) obtiene pistas H.264 y AAC para reproducir y descargar videos. Argos reutiliza el análisis vigente en caché, muestra un aviso si YouTube pide verificación y pospone las consultas accesorias al abrir el video. La búsqueda, los canales, la descripción, los comentarios y los relacionados usan el cliente WEB. Los subtítulos usan el cliente IOS.
 - **Reproducción:** Media3/ExoPlayer, con video y audio por separado unidos al reproducir. Lee por bloques de 10 MB, porque YouTube limita mucho las lecturas con rango abierto. Un servicio de sesión multimedia mantiene el audio en segundo plano.
 - **Descargas:** 4 conexiones en paralelo con bloques de 10 MB. El MP4 se une con `MediaMuxer` y el audio se convierte con `MediaCodec` (y LAME para MP3), sin FFmpeg.
 - **Datos locales:** SQLite (suscripciones e historial) y `shared_preferences` (ajustes).
@@ -90,15 +90,16 @@ Organización de `lib/`, por capas:
 | `presentation/` | Controladores (estado), pantallas, pestañas y widgets |
 | `core/` | Tema, formato de textos, versiones y registro |
 
-La carpeta `android/app/src/main/kotlin/` tiene el extractor, la descarga, el reproductor y el servicio, y el instalador de actualizaciones; las versiones de los clientes de YouTube están todas en `YouTubeClients.kt`. La carpeta `tool/` tiene el chequeo contra YouTube real, el corrector de versiones y el script del release.
+La carpeta `android/app/src/main/kotlin/` tiene el extractor, la descarga, el reproductor y el servicio, y el instalador de actualizaciones. Las versiones de los clientes propios de Argos están en `YouTubeClients.kt`. La carpeta `tool/` tiene el chequeo contra YouTube real, el corrector de versiones y el script del release.
 
 ## Mantenimiento
 
-Argos usa YouTube sin API oficial, así que puede romperse cuando YouTube cambie algo. Un workflow semanal (`.github/workflows/youtube-health.yml`) lo comprueba contra YouTube real: si basta con actualizar la versión de un cliente, propone el arreglo en un PR, y si no, abre un aviso con la respuesta nueva. Para comprobarlo tú:
+El workflow semanal (`.github/workflows/youtube-health.yml`) comprueba las consultas de los clientes propios de Argos contra YouTube. Cuando falla alguna, intenta actualizar la versión del cliente o abre un aviso con la respuesta nueva. La extracción con NewPipeExtractor se prueba desde el reproductor en Android.
 
 ```bash
-dart run tool/live_check.dart                 # ¿sigue entendiendo las respuestas de YouTube?
-dart run tool/update_clients.dart --dry-run   # versiones de cliente que propone yt-dlp, probadas contra YouTube
+dart run tool/live_check.dart                 # Comprueba las consultas propias de Argos.
+dart run tool/live_check.dart --only=analysis # Ejecuta el análisis histórico de IOS_PRODUCER como referencia.
+dart run tool/update_clients.dart --dry-run   # Prueba las versiones de cliente propuestas por yt-dlp.
 ```
 
 Las versiones de los clientes están en un solo archivo, `YouTubeClients.kt`. Si cambia la estructura del JSON de una pantalla, el chequeo lo marca como «ESTRUCTURA» y hay que ajustar su parser de `lib/infrastructure/youtube/` con la respuesta nueva (los fixtures de `test/fixtures/` son respuestas reales recortadas).

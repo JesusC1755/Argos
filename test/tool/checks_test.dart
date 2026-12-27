@@ -184,6 +184,12 @@ void main() {
   });
 
   group('runChecks', () {
+    test('el diagnóstico habitual omite la prueba de referencia de IOS_PRODUCER', () async {
+      transport.on((_, __, ___) => true, const Reply(500, ''));
+      final results = await runChecks(ctx);
+      expect(results.map((r) => r.id), ['search', 'channel', 'watch', 'comments', 'subtitles', 'suggestions']);
+    });
+
     test('una comprobación que falla no impide las demás, y «comments» se omite sin el token de «watch»', () async {
       transport.whenContains('"videoId":"dQw4w9WgXcQ"', const Reply(500, ''));
       transport.whenContains('suggestqueries', const Reply(200, '["x",["a"]]'));

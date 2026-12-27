@@ -6,9 +6,8 @@ import 'src/report.dart';
 import 'src/transport.dart';
 import 'src/youtube_api.dart';
 
-/// Comprueba contra YouTube real que Argos sigue entendiendo sus respuestas: hace unas diez
-/// peticiones (con pausa entre ellas), las pasa por los parsers reales y exige lo mínimo que las
-/// pantallas necesitan.
+/// Comprueba contra YouTube real las consultas de los clientes propios de Argos con sus parsers.
+/// `--only=analysis` ejecuta el diagnóstico histórico de IOS_PRODUCER como referencia.
 ///
 ///   dart run tool/live_check.dart [--json] [--only=analysis,search] [--save-failures=<carpeta>]
 ///                                 [--json-file=<archivo>] [--markdown-file=<archivo>]
