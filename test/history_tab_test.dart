@@ -30,7 +30,7 @@ void main() {
     databaseFactory = databaseFactoryFfiNoIsolate;
   });
 
-  Future<(AppServices, Database)> openHistory(WidgetTester tester) async {
+  Future<(AppServices, Database)> openHistory(WidgetTester tester, {bool seed = true}) async {
     SharedPreferences.setMockInitialValues({});
     final messenger = tester.binding.defaultBinaryMessenger;
     for (final channel in ['pip_state', 'player_state']) {
@@ -45,9 +45,11 @@ void main() {
         await directory.delete(recursive: true);
       });
       final services = await AppServices.create();
-      await services.watchHistory.load();
-      await services.watchHistory.savePosition(_guide, const Duration(minutes: 3));
-      await services.watchHistory.record(_game);
+      if (seed) {
+        await services.watchHistory.load();
+        await services.watchHistory.savePosition(_guide, const Duration(minutes: 3));
+        await services.watchHistory.record(_game);
+      }
       return (services, database);
     }))!;
 
@@ -56,6 +58,17 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: HistoryTab(services: result.$1)));
     return result;
   }
+
+  testWidgets('muestra tarjetas de carga hasta que termina la lectura del historial', (tester) async {
+    final (services, _) = await openHistory(tester, seed: false);
+    expect(find.byType(VideoListSkeleton), findsOneWidget);
+    expect(find.text('Aún no has visto videos'), findsNothing);
+
+    await tester.runAsync(services.watchHistory.load);
+    await tester.pump();
+    expect(find.byType(VideoListSkeleton), findsNothing);
+    expect(find.text('Aún no has visto videos'), findsOneWidget);
+  });
 
   testWidgets('filtra por título o canal, conserva el orden y permite limpiar la búsqueda', (tester) async {
     await openHistory(tester);

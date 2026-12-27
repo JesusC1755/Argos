@@ -19,15 +19,21 @@ class WatchHistoryController extends ChangeNotifier {
 
   List<WatchEntry> _entries = const [];
   bool _paused = false;
+  bool _isLoaded = false;
 
   /// Entradas de la más reciente a la más antigua.
   List<WatchEntry> get entries => _entries;
   bool get paused => _paused;
+  bool get isLoaded => _isLoaded;
 
   Future<void> load() async {
-    _paused = (await SharedPreferences.getInstance()).getBool(_pausedKey) ?? false;
-    _entries = await _store.all();
-    notifyListeners();
+    try {
+      _paused = (await SharedPreferences.getInstance()).getBool(_pausedKey) ?? false;
+      _entries = await _store.all();
+    } finally {
+      _isLoaded = true;
+      notifyListeners();
+    }
   }
 
   /// Parte vista (0 a 1) de [videoId]; null si no está en el historial.

@@ -71,28 +71,31 @@ class _HistoryTabState extends State<HistoryTab> {
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                 child: SearchField(controller: _query, hintText: 'Buscar en el historial'),
               ),
-              Expanded(
-                child: matches.isEmpty
-                    ? Center(child: Text(emptyText, textAlign: TextAlign.center))
-                    : ListView.builder(
-                        key: ValueKey(query),
-                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                        itemCount: matches.length,
-                        itemBuilder: (context, index) {
-                          final entry = matches[index];
-                          return VideoTile(
-                            video: entry.video,
-                            progress: entry.progress,
-                            trailing: IconButton(
-                              tooltip: 'Quitar del historial',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () => history.remove(entry.video.id),
-                            ),
-                            onTap: () => openVideo(services, entry.video),
-                          );
-                        },
-                      ),
-              ),
+              if (!history.isLoaded && entries.isEmpty)
+                const Expanded(child: SingleChildScrollView(child: VideoListSkeleton()))
+              else
+                Expanded(
+                  child: matches.isEmpty
+                      ? Center(child: Text(emptyText, textAlign: TextAlign.center))
+                      : ListView.builder(
+                          key: ValueKey(query),
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          itemCount: matches.length,
+                          itemBuilder: (context, index) {
+                            final entry = matches[index];
+                            return VideoTile(
+                              video: entry.video,
+                              progress: entry.progress,
+                              trailing: IconButton(
+                                tooltip: 'Quitar del historial',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () => history.remove(entry.video.id),
+                              ),
+                              onTap: () => openVideo(services, entry.video),
+                            );
+                          },
+                        ),
+                ),
             ],
           ),
         );
