@@ -7,6 +7,7 @@ import '../../core/logging/app_logger.dart';
 import '../../core/utils/topic_classifier.dart';
 import '../../domain/models/video_summary.dart';
 import '../../domain/models/video_topic.dart';
+import '../../domain/ports/home_feed_store_port.dart';
 import '../../domain/ports/search_engine_port.dart';
 import '../../domain/ports/video_details_engine_port.dart';
 import 'feed_controller.dart';
@@ -44,8 +45,8 @@ class HomeFilter {
 /// Los filtros por tema (Música, Videojuegos…) se deducen de lo visto y buscado: un tema aparece
 /// cuando hay suficientes videos o búsquedas suyas, y se llena con lo que se ve de ese tema.
 ///
-/// Las fuentes se piden pocas a la vez y se recuerdan [_staleAfter]; se vuelven a pedir al deslizar
-/// para actualizar o al mostrar Inicio después de ese tiempo.
+/// Recupera la última lista guardada. Las fuentes se consultan al deslizar para actualizar o al
+/// mostrar Inicio después de [_staleAfter] desde la última actualización.
 class HomeFeedController extends ChangeNotifier {
   static const Duration _staleAfter = Duration(minutes: 30);
   static const int _parallelRequests = 3;
@@ -78,6 +79,7 @@ class HomeFeedController extends ChangeNotifier {
   final SearchHistoryController _searches;
   final DateTime Function() _now;
   final bool Function()? _automaticRequestsPaused;
+  final IHomeFeedStore? _store;
 
   HomeFeedController({
     required ISearchEngine search,
@@ -87,6 +89,7 @@ class HomeFeedController extends ChangeNotifier {
     required WatchHistoryController history,
     required SearchHistoryController searches,
     bool Function()? automaticRequestsPaused,
+    IHomeFeedStore? store,
     DateTime Function() now = DateTime.now,
   })  : _search = search,
         _details = details,
@@ -95,6 +98,8 @@ class HomeFeedController extends ChangeNotifier {
         _history = history,
         _searches = searches,
         _automaticRequestsPaused = automaticRequestsPaused,
+        _store = store,
+        _restoring = store != null,
         _now = now;
 
   /// Relacionados de cada video visto, resultados de cada búsqueda y lo pedido para cada tema.
@@ -108,6 +113,11 @@ class HomeFeedController extends ChangeNotifier {
 
   HomeFilter _filter = HomeFilter.all;
   DateTime? _loadedAt;
+  late final Future<void> _cacheReady = _restore();
+  bool _restoring;
+
+  /// Lista que se conserva al reabrir, durante una actualización o si la siguiente consulta falla.
+  List<VideoSummary>? _retainedItems;
   bool _refreshing = false;
   String? _error;
 
@@ -130,7 +140,7 @@ class HomeFeedController extends ChangeNotifier {
   List<VideoSummary> get items {
     final filter = this.filter;
     return switch (filter.kind) {
-      HomeFilterKind.all => _mix(),
+      HomeFilterKind.all => _allItems,
       HomeFilterKind.subscriptions => _feed.items,
       HomeFilterKind.resume => _resumable,
       HomeFilterKind.topic => _topicItems(filter.topic!),
@@ -141,7 +151,7 @@ class HomeFeedController extends ChangeNotifier {
   bool get isLoading {
     final filter = this.filter;
     return switch (filter.kind) {
-      HomeFilterKind.all => _refreshing || _feed.isLoading,
+      HomeFilterKind.all => _restoring || _refreshing || _feed.isLoading,
       HomeFilterKind.subscriptions => _feed.isLoading,
       HomeFilterKind.resume => false,
       HomeFilterKind.topic => _loadingTopics.contains(filter.topic),
@@ -150,6 +160,27 @@ class HomeFeedController extends ChangeNotifier {
 
   /// Aviso para cuando no hay nada que enseñar porque falló la carga; null si no falló.
   String? get error => _error;
+
+  Future<void> loadCached() => _cacheReady;
+
+  Future<void> _restore() async {
+    final store = _store;
+    if (store == null) return;
+    final generation = _generation;
+    try {
+      final snapshot = await store.read();
+      if (generation != _generation || snapshot == null) return;
+      _retainedItems = snapshot.items;
+      _loadedAt = snapshot.refreshedAt;
+    } catch (e, st) {
+      talker.warning('No se pudo recuperar la lista de Inicio guardada', e, st);
+    } finally {
+      if (generation == _generation) {
+        _restoring = false;
+        notifyListeners();
+      }
+    }
+  }
 
   List<String> get _recentSearches => _searches.entries;
 
@@ -166,6 +197,11 @@ class HomeFeedController extends ChangeNotifier {
   Set<String> get _seen => {for (final entry in _history.entries) entry.video.id};
 
   // --- Mezcla de Todos ---
+
+  List<VideoSummary> get _allItems {
+    final retained = _retainedItems;
+    return retained == null ? _mix() : _unseen(retained);
+  }
 
   /// Las suscripciones, los parecidos a lo visto y las búsquedas, uno de cada a su turno, sin lo ya visto.
   List<VideoSummary> _mix() {
@@ -240,6 +276,7 @@ class HomeFeedController extends ChangeNotifier {
       ..._feed.items,
       for (final list in _relatedOf.values) ...list,
       for (final list in _bySearch.values) ...list,
+      ...?_retainedItems,
     ];
     return _unseen([
       ...?_byTopic[topic],
@@ -279,6 +316,10 @@ class HomeFeedController extends ChangeNotifier {
     _filter = filter;
     _error = null;
     notifyListeners();
+    if (filter == HomeFilter.subscriptions) {
+      await _feed.start();
+      return;
+    }
     final topic = filter.topic;
     if (topic == null || _byTopic.containsKey(topic) || _loadingTopics.contains(topic)) return;
     final generation = _generation;
@@ -294,31 +335,42 @@ class HomeFeedController extends ChangeNotifier {
   }
 
   /// Vuelve a pedirlo todo (deslizar para actualizar).
-  Future<void> refresh() => Future.wait([_feed.refresh(), _loadSources()]);
+  Future<void> refresh() async {
+    if (_restoring) await loadCached();
+    await _refreshHome(automatic: false);
+  }
 
   bool get _automaticPaused => _automaticRequestsPaused?.call() ?? false;
 
   /// Carga al mostrar Inicio por primera vez o renueva el contenido después de media hora.
-  Future<void> refreshIfStale() {
+  Future<void> refreshIfStale() async {
+    if (_restoring) await loadCached();
     final loadedAt = _loadedAt;
-    if (_refreshing || _automaticPaused) return Future.value();
-    if (loadedAt == null) return Future.wait([_feed.start(), _loadSources(automatic: true)]);
-    if (_now().difference(loadedAt) < _staleAfter) return _feed.start();
-    return Future.wait([_feed.refresh(automatic: true), _loadSources(automatic: true)]);
+    if (_refreshing || _automaticPaused) return;
+    if (loadedAt != null && _now().difference(loadedAt) < _staleAfter) {
+      if (_retainedItems == null) await _feed.start();
+      return;
+    }
+    await _refreshHome(automatic: true);
   }
 
-  Future<void> _loadSources({bool automatic = false}) async {
+  Future<void> _refreshHome({required bool automatic}) async {
     final generation = ++_generation;
+    final visible = _allItems;
+    if (visible.isNotEmpty) _retainedItems = visible;
     _refreshing = true;
     _error = null;
     notifyListeners();
 
+    final firstLoad = _loadedAt == null && _feed.failedChannels == 0;
+    final subscriptions = automatic && firstLoad ? _feed.start() : _feed.refresh(automatic: automatic);
     final queries = _mixQueries.toSet();
     final tasks = <Future<void> Function()>[
       for (final entry in _history.entries.take(_watchedSources)) () => _loadRelated(entry.video.id, generation),
       for (final query in queries) () => _loadSearch(query, generation),
     ];
     final failures = await _runLimited(tasks, automatic: automatic);
+    await subscriptions;
 
     if (generation != _generation) return;
     // Con los temas y las búsquedas ya en memoria se sabe qué tema está abierto, y se renueva.
@@ -338,14 +390,34 @@ class HomeFeedController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _forgetUnused(queries, keepTopic: topic);
-    _loadedAt = _now();
-    if (tasks.isNotEmpty && failures == tasks.length && _mix().isEmpty) {
+    final failed = failures == tasks.length && !_feed.hasFetchedVideos &&
+        (tasks.isNotEmpty || _feed.failedChannels > 0);
+    HomeFeedSnapshot? snapshot;
+    if (!failed) {
+      _forgetUnused(queries, keepTopic: topic);
+      final items = _mix();
+      if (items.isNotEmpty) {
+        final refreshedAt = _now();
+        _loadedAt = refreshedAt;
+        _retainedItems = null;
+        snapshot = HomeFeedSnapshot(refreshedAt: refreshedAt, items: items);
+      } else if (_retainedItems == null) {
+        _loadedAt = _now();
+      }
+    }
+    if (failed && _allItems.isEmpty) {
       _error = 'No se pudieron cargar videos. Desliza hacia abajo para reintentar.';
     } else if (topicFailed) {
       _error = 'No se pudieron cargar los videos de ${topic!.label}.';
     }
     notifyListeners();
+    if (snapshot != null) {
+      try {
+        await _store?.replace(snapshot);
+      } catch (e, st) {
+        talker.warning('No se pudo guardar la lista de Inicio', e, st);
+      }
+    }
   }
 
   Future<void> _loadRelated(String videoId, int generation) async {
@@ -409,5 +481,11 @@ class HomeFeedController extends ChangeNotifier {
 
     await Future.wait(List.generate(min(_parallelRequests, tasks.length), (_) => worker()));
     return failures;
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    super.dispose();
   }
 }

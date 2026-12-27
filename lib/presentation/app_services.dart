@@ -16,6 +16,7 @@ import '../infrastructure/native_share.dart';
 import '../infrastructure/native_subtitles_engine.dart';
 import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
+import '../infrastructure/storage/sqlite_home_feed_store.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
 import '../infrastructure/storage/video_page_cache.dart';
@@ -135,6 +136,7 @@ class AppServices {
         history: watchHistory,
         searches: searchHistory,
         automaticRequestsPaused: automaticRequestsPaused,
+        store: SqliteHomeFeedStore(database),
       ),
       newVideos: NewVideosController(feed: feed),
       videoDetails: videoDetails,
@@ -162,6 +164,7 @@ class AppServices {
     searchHistory.load(),
     watchHistory.load(),
     subscriptions.load(),
+    home.loadCached(),
   ]);
 
   /// Lee los datos del teléfono y busca en segundo plano una versión nueva.

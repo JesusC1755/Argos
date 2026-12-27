@@ -5,6 +5,7 @@ import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/domain/models/video_details.dart';
 import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/video_topic.dart';
+import 'package:argos/domain/ports/home_feed_store_port.dart';
 import 'package:argos/presentation/controllers/feed_controller.dart';
 import 'package:argos/presentation/controllers/home_feed_controller.dart';
 import 'package:argos/presentation/controllers/search_history_controller.dart';
@@ -22,6 +23,16 @@ List<VideoSummary> _videos(String prefix, int count) => [for (var i = 1; i <= co
 
 VideoDetails _related(List<VideoSummary> related) => VideoDetails(channel: _channel, related: related);
 
+class _MemoryHomeFeedStore implements IHomeFeedStore {
+  HomeFeedSnapshot? saved;
+
+  @override
+  Future<HomeFeedSnapshot?> read() async => saved;
+
+  @override
+  Future<void> replace(HomeFeedSnapshot snapshot) async => saved = snapshot;
+}
+
 void main() {
   late FakeSearchEngine search;
   late FakeVideoDetailsEngine details;
@@ -33,6 +44,18 @@ void main() {
   late DateTime now;
   late bool automaticPaused;
   late HomeFeedController home;
+
+  HomeFeedController openHome({IHomeFeedStore? store}) => HomeFeedController(
+        search: search,
+        details: details,
+        feed: feed,
+        subscriptions: subscriptions,
+        history: history,
+        searches: searches,
+        automaticRequestsPaused: () => automaticPaused,
+        store: store,
+        now: () => now,
+      );
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -46,16 +69,7 @@ void main() {
     searches = SearchHistoryController();
     now = DateTime(2026, 12, 5, 12);
     automaticPaused = false;
-    home = HomeFeedController(
-      search: search,
-      details: details,
-      feed: feed,
-      subscriptions: subscriptions,
-      history: history,
-      searches: searches,
-      automaticRequestsPaused: () => automaticPaused,
-      now: () => now,
-    );
+    home = openHome();
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
@@ -77,6 +91,19 @@ void main() {
       await searches.add('rock');
       await home.refreshIfStale();
       expect(search.requested, ['rock']);
+    });
+
+    test('al volver a Inicio puede recuperarse si la primera carga falla', () async {
+      await subscriptions.subscribe(_channel);
+      await settle();
+      await home.refreshIfStale();
+      expect(home.items, isEmpty);
+      expect(home.error, isNotNull);
+
+      channels.videosByChannel['UC1'] = [video('s1')];
+      await home.refreshIfStale();
+      expect(ids(), ['s1']);
+      expect(home.error, isNull);
     });
   });
 
@@ -196,6 +223,97 @@ void main() {
       await home.refresh();
       expect(search.requested, ['rock']);
       expect(channels.requested, ['UC1']);
+    });
+  });
+
+  group('caché al reabrir Inicio', () {
+    late _MemoryHomeFeedStore store;
+
+    setUp(() async {
+      store = _MemoryHomeFeedStore();
+      home.dispose();
+      home = openHome(store: store);
+      channels.videosByChannel['UC1'] = [video('s1')];
+      await subscriptions.subscribe(_channel);
+      await settle();
+      search.results['rock'] = [video('k2'), video('k1')];
+      await searches.add('rock');
+      await home.refreshIfStale();
+
+      home.dispose();
+      feed.dispose();
+      feed = FeedController(engine: channels, subscriptions: subscriptions);
+      home = openHome(store: store);
+      search.requested.clear();
+      channels.requested.clear();
+    });
+
+    test('recupera los videos en el mismo orden antes de consultar la red', () async {
+      now = now.add(const Duration(minutes: 29));
+      expect(home.isLoading, isTrue);
+      await home.loadCached();
+      expect(ids(), ['s1', 'k2', 'k1']);
+      expect(home.isLoading, isFalse);
+
+      await home.refreshIfStale();
+      expect(search.requested, isEmpty);
+      expect(channels.requested, isEmpty);
+      expect(store.saved!.refreshedAt, now.subtract(const Duration(minutes: 29)));
+      expect(ids(), ['s1', 'k2', 'k1']);
+    });
+
+    test('al cumplirse 30 minutos mantiene la lista mientras renueva las recomendaciones', () async {
+      now = now.add(const Duration(minutes: 30));
+      channels.videosByChannel['UC1'] = [video('s2')];
+      final gate = search.gates['rock'] = Completer<SearchPage>();
+      final refreshing = home.refreshIfStale();
+      await settle();
+
+      expect(home.isLoading, isTrue);
+      expect(ids(), ['s1', 'k2', 'k1']);
+      expect(search.requested, ['rock']);
+      gate.complete(SearchPage(items: [video('k3')]));
+      await refreshing;
+      expect(home.isLoading, isFalse);
+      expect(ids(), ['s2', 'k3']);
+      expect(store.saved!.items.map((item) => item.id), ['s2', 'k3']);
+      expect(store.saved!.refreshedAt, now);
+    });
+
+    test('un fallo mantiene los videos y la fecha de la última carga exitosa', () async {
+      final saved = store.saved;
+      now = now.add(const Duration(minutes: 31));
+      search.failing.add('rock');
+      channels.videosByChannel.clear();
+      await home.refreshIfStale();
+
+      expect(ids(), ['s1', 'k2', 'k1']);
+      expect(home.error, isNull);
+      expect(store.saved, same(saved));
+
+      search.failing.clear();
+      search.results['rock'] = [video('k3')];
+      await home.refreshIfStale();
+      expect(ids(), ['k3']);
+      expect(store.saved!.refreshedAt, now);
+    });
+
+    test('la actualización manual sigue disponible con una lista reciente', () async {
+      now = now.add(const Duration(minutes: 5));
+      search.results['rock'] = [video('k3')];
+      await home.refresh();
+      expect(search.requested, ['rock']);
+      expect(ids(), ['s1', 'k3']);
+      expect(store.saved!.refreshedAt, now);
+    });
+
+    test('el filtro de suscripciones permite cargar sus videos al seleccionarlo', () async {
+      await home.refreshIfStale();
+      expect(channels.requested, isEmpty);
+
+      await home.select(HomeFilter.subscriptions);
+      expect(channels.requested, ['UC1']);
+      expect(ids(), ['s1']);
     });
   });
 

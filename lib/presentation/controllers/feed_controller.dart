@@ -59,6 +59,11 @@ class FeedController extends ChangeNotifier {
   /// Canales suscritos que ya respondieron con al menos un video.
   Iterable<String> get loadedChannelIds => _subscriptions.channels.map((c) => c.id).where((id) => videosOf(id).isNotEmpty);
 
+  /// Hay novedades de algún canal cuya última consulta de videos terminó bien.
+  bool get hasFetchedVideos => loadedChannelIds.any(
+        (id) => !_failed.contains(id) && !_pending.contains(id) && !_deferred.contains(id),
+      );
+
   /// Canales suscritos que no respondieron en su última carga.
   int get failedChannels => _subscriptions.channels.where((c) => _failed.contains(c.id)).length;
 
