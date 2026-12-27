@@ -148,26 +148,21 @@ class AppServices {
     );
   }
 
-  /// Lee del teléfono carpetas, historiales suscripciones y lo último visto de cada canal. Al cargar las suscripciones, el
-  /// feed pide solo los videos de sus canales. También busca en segundo plano una versión nueva.
+  /// Datos locales que necesitan Inicio y Suscripciones antes de consultar YouTube.
+  late final Future<void> feedDataReady = Future.wait([
+    searchHistory.load(),
+    watchHistory.load(),
+    subscriptions.load(),
+  ]);
+
+  /// Lee los datos del teléfono y busca en segundo plano una versión nueva.
   Future<void> load() {
     // La lista de apps para compartir tarda; se lee por detrás y no retrasa el arranque.
     unawaited(share.refresh());
-    return _loadStored();
-  }
-
-  Future<void> _loadStored() {
-    final searches = searchHistory.load();
-    final watched = watchHistory.load();
-    final subscribed = subscriptions.load();
-    // El Inicio se arma con lo anterior, así que espera a que esté leído; no retrasa el arranque.
-    unawaited(Future.wait([searches, watched, subscribed]).then((_) => home.start()));
     return Future.wait([
       fullscreen.reset(),
       folders.load(),
-      searches,
-      watched,
-      subscribed,
+      feedDataReady,
       newVideos.load(),
       pip.load(),
       subtitles.load(),

@@ -33,13 +33,14 @@ void main() {
   late DateTime now;
   late HomeFeedController home;
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
     search = FakeSearchEngine();
     details = FakeVideoDetailsEngine();
     channels = FakeChannelEngine();
     subscriptions = SubscriptionsController(store: FakeSubscriptionStore());
     feed = FeedController(engine: channels, subscriptions: subscriptions);
+    await feed.start();
     history = WatchHistoryController(store: FakeWatchHistoryStore());
     searches = SearchHistoryController();
     now = DateTime(2026, 12, 5, 12);
@@ -63,7 +64,7 @@ void main() {
       for (final query in HomeFeedController.seedQueries) {
         search.results[query] = _videos(query.substring(0, 1), 2);
       }
-      await home.start();
+      await home.refreshIfStale();
       expect(search.requested, HomeFeedController.seedQueries);
       expect(ids(), ['m1', 'n1', 't1', 'm2', 'n2', 't2']);
       expect(home.isLoading, isFalse);
@@ -71,7 +72,7 @@ void main() {
 
     test('con alguna señal ya no se piden las de arranque', () async {
       await searches.add('rock');
-      await home.start();
+      await home.refreshIfStale();
       expect(search.requested, ['rock']);
     });
   });
@@ -88,13 +89,13 @@ void main() {
     });
 
     test('intercala suscripciones, parecidos a lo visto y búsquedas', () async {
-      await home.start();
+      await home.refreshIfStale();
       expect(ids(), ['s1', 'r1', 'k1', 's2', 'r2', 'k2']);
     });
 
     test('quita lo ya visto y no repite', () async {
       details.byId['w1'] = _related([video('s1'), video('r2'), video('r2')]);
-      await home.start();
+      await home.refreshIfStale();
       await history.record(video('k1'));
       expect(ids(), ['s1', 's2', 'r2', 'k2']);
     });
@@ -107,7 +108,7 @@ void main() {
       for (final query in ['uno', 'dos', 'tres', 'cuatro']) {
         await searches.add(query);
       }
-      await home.start();
+      await home.refreshIfStale();
       expect(details.requested.toSet(), {'w7', 'w6', 'w5', 'w4', 'w3'});
       expect(search.requested.toSet(), {'cuatro', 'tres', 'dos'});
     });
@@ -121,7 +122,7 @@ void main() {
       for (final query in ['uno', 'dos']) {
         await searches.add(query);
       }
-      final started = home.start();
+      final started = home.refreshIfStale();
       await settle();
       expect(details.requested.length + search.requested.length, 3);
 
@@ -137,7 +138,7 @@ void main() {
 
     test('una fuente que falla no tumba a las demás ni da error', () async {
       search.failing.add('rock');
-      await home.start();
+      await home.refreshIfStale();
       expect(ids(), ['s1', 'r1', 's2', 'r2']);
       expect(home.error, isNull);
     });
@@ -147,7 +148,7 @@ void main() {
       await settle();
       search.failing.add('rock');
       details.byId.clear();
-      await home.start();
+      await home.refreshIfStale();
       expect(home.items, isEmpty);
       expect(home.error, isNotNull);
     });
@@ -157,7 +158,7 @@ void main() {
     setUp(() async {
       search.results['rock'] = _videos('k', 1);
       await searches.add('rock');
-      await home.start();
+      await home.refreshIfStale();
       search.requested.clear();
     });
 
@@ -243,7 +244,7 @@ void main() {
         search.results['shakira'] = [song('a', 'Shakira'), song('b', 'Shakira'), video('otro')];
         await searches.add('shakira');
         await history.record(game('g1'));
-        await home.start();
+        await home.refreshIfStale();
         // Una búsqueda de música + ningún video de música visto: pesa 1, no basta.
         expect(home.filters, [HomeFilter.all]);
 

@@ -22,6 +22,7 @@ void main() {
     feed = FeedController(engine: engine, subscriptions: subscriptions);
     newVideos = NewVideosController(feed: feed);
     await newVideos.load();
+    await feed.start();
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);

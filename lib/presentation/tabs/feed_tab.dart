@@ -8,36 +8,12 @@ import '../widgets/filter_chip_bar.dart';
 
 /// Inicio: videos variados según lo que se sigue, se ve y se busca, con una fila de filtros arriba
 /// y el acceso a la búsqueda.
-class FeedTab extends StatefulWidget {
+class FeedTab extends StatelessWidget {
   final AppServices services;
 
   const FeedTab({super.key, required this.services});
 
-  @override
-  State<FeedTab> createState() => _FeedTabState();
-}
-
-class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
-  AppServices get _services => widget.services;
-  HomeFeedController get _home => _services.home;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Al volver a la app después de un rato, el Inicio se renueva si ya caducó.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _home.refreshIfStale();
-  }
+  HomeFeedController get _home => services.home;
 
   @override
   Widget build(BuildContext context) {
@@ -55,17 +31,17 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
           IconButton(
             tooltip: 'Buscar',
             icon: const Icon(Icons.search_rounded),
-            onPressed: () => openSearch(context, _services),
+            onPressed: () => openSearch(context, services),
           ),
         ],
       ),
       body: ListenableBuilder(
         listenable: Listenable.merge([
           _home,
-          _services.feed,
-          _services.subscriptions,
-          _services.watchHistory,
-          _services.searchHistory,
+          services.feed,
+          services.subscriptions,
+          services.watchHistory,
+          services.searchHistory,
         ]),
         builder: (context, _) => _body(),
       ),
@@ -73,7 +49,7 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
   }
 
   Widget _body() {
-    if (!_services.subscriptions.isLoaded) return const SizedBox.shrink();
+    if (!services.subscriptions.isLoaded) return const SizedBox.shrink();
     final filter = _home.filter;
     return Column(
       children: [
@@ -89,7 +65,7 @@ class _FeedTabState extends State<FeedTab> with WidgetsBindingObserver {
         ),
         Expanded(
           child: FeedVideoList(
-            services: _services,
+            services: services,
             videos: _home.items,
             emptyText: _emptyText(filter),
             onRefresh: _home.refresh,

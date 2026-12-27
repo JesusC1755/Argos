@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,9 +29,14 @@ class ArgosShell extends StatefulWidget {
   State<ArgosShell> createState() => _ArgosShellState();
 }
 
-class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateMixin {
+class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  static const _feedRefreshDelay = Duration(seconds: 2);
+
   int _index = 0;
   final List<GlobalKey<NavigatorState>> _navigators = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  late final _tabObservers = List.generate(4, (_) => _ShowBarObserver(_barVisible, _scheduleFeedRefresh));
+  Timer? _feedRefresh;
+  bool _feedDataLoaded = false;
 
   /// La barra inferior se recoge al bajar por una lista y vuelve al subir o al cambiar de pantalla.
   final ValueNotifier<bool> _barVisible = ValueNotifier(true);
@@ -44,7 +51,38 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.services.nowPlaying.addListener(_onNowPlayingChanged);
+    widget.services.feedDataReady.then((_) {
+      if (!mounted) return;
+      _feedDataLoaded = true;
+      _scheduleFeedRefresh();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _scheduleFeedRefresh();
+
+  bool get _canRefreshFeed =>
+      _feedDataLoaded &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      _index < 2 &&
+      _navigators[_index].currentState?.canPop() == false &&
+      !widget.services.nowPlaying.isExpanded;
+
+  /// Da tiempo para elegir un video al volver. Cada cambio de pantalla vuelve a evaluar la carga.
+  void _scheduleFeedRefresh() {
+    _feedRefresh?.cancel();
+    if (!_canRefreshFeed) return;
+    _feedRefresh = Timer(_feedRefreshDelay, () {
+      if (!_canRefreshFeed) return;
+      final services = widget.services;
+      if (services.downloads.isAnalyzing || services.player.state.isBuffering) {
+        _scheduleFeedRefresh();
+        return;
+      }
+      unawaited(_index == 0 ? services.home.refreshIfStale() : services.feed.start());
+    });
   }
 
   /// Al ampliar o recoger el video (desde un toque, Atrás o al cerrarlo) mueve el panel y avisa a
@@ -55,6 +93,7 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
     _wasExpanded = expanded;
     widget.services.pip.setVideoOnScreen(expanded);
     _expansion.animateTo(expanded ? 1 : 0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    _scheduleFeedRefresh();
   }
 
   /// Atrás: recoge el video si está en grande; si no, cierra la pantalla de la pestaña; si no hay, vuelve a Inicio; y desde Inicio sale de la app.
@@ -67,7 +106,7 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
     } else if (_current.canPop()) {
       _current.pop();
     } else if (_index != 0) {
-      setState(() => _index = 0);
+      _onTabSelected(0);
     } else {
       SystemNavigator.pop();
     }
@@ -79,17 +118,20 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
       _current.popUntil((route) => route.isFirst);
     } else {
       setState(() => _index = index);
+      _scheduleFeedRefresh();
     }
   }
 
   Widget _tab(int index, Widget root) => Navigator(
         key: _navigators[index],
-        observers: [_ShowBarObserver(_barVisible)],
+        observers: [_tabObservers[index]],
         onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => root),
       );
 
   @override
   void dispose() {
+    _feedRefresh?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     widget.services.nowPlaying.removeListener(_onNowPlayingChanged);
     _expansion.dispose();
     _barVisible.dispose();
@@ -166,15 +208,16 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
   }
 }
 
-/// Al abrir o cerrar una pantalla de la pestaña, la barra inferior vuelve a verse.
+/// Al cambiar de pantalla, muestra la barra y permite reevaluar la carga de novedades.
 class _ShowBarObserver extends NavigatorObserver {
   final ValueNotifier<bool> _visible;
+  final VoidCallback _onTopChanged;
 
-  _ShowBarObserver(this._visible);
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _visible.value = true;
+  _ShowBarObserver(this._visible, this._onTopChanged);
 
   @override
-  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _visible.value = true;
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    _visible.value = true;
+    _onTopChanged();
+  }
 }

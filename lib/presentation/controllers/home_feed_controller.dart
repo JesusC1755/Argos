@@ -44,8 +44,8 @@ class HomeFilter {
 /// Los filtros por tema (Música, Videojuegos…) se deducen de lo visto y buscado: un tema aparece
 /// cuando hay suficientes videos o búsquedas suyas, y se llena con lo que se ve de ese tema.
 ///
-/// Las fuentes se piden pocas a la vez y se recuerdan [_staleAfter]; solo se vuelven a pedir al
-/// deslizar para actualizar o al volver a la app pasado ese tiempo.
+/// Las fuentes se piden pocas a la vez y se recuerdan [_staleAfter]; se vuelven a pedir al deslizar
+/// para actualizar o al mostrar Inicio después de ese tiempo.
 class HomeFeedController extends ChangeNotifier {
   static const Duration _staleAfter = Duration(minutes: 30);
   static const int _parallelRequests = 3;
@@ -290,16 +290,15 @@ class HomeFeedController extends ChangeNotifier {
     }
   }
 
-  /// Carga las fuentes al abrir la app. Las novedades de las suscripciones ya las pide [FeedController].
-  Future<void> start() => _loadSources();
-
   /// Vuelve a pedirlo todo (deslizar para actualizar).
   Future<void> refresh() => Future.wait([_feed.refresh(), _loadSources()]);
 
-  /// Lo mismo, pero solo si lo que hay tiene más de media hora.
+  /// Carga al mostrar Inicio por primera vez o renueva el contenido después de media hora.
   Future<void> refreshIfStale() {
     final loadedAt = _loadedAt;
-    if (_refreshing || (loadedAt != null && _now().difference(loadedAt) < _staleAfter)) return Future.value();
+    if (_refreshing) return Future.value();
+    if (loadedAt == null) return Future.wait([_feed.start(), _loadSources()]);
+    if (_now().difference(loadedAt) < _staleAfter) return Future.value();
     return refresh();
   }
 

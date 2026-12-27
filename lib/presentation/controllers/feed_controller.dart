@@ -29,6 +29,7 @@ class FeedController extends ChangeNotifier {
 
   final Map<String, List<VideoSummary>> _byChannel = {};
   List<VideoSummary> _items = const [];
+  bool _started = false;
   int _loading = 0;
   final Set<String> _failed = {};
 
@@ -67,8 +68,17 @@ class FeedController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Lee las novedades por primera vez cuando se muestra Inicio o Suscripciones.
+  Future<void> start() {
+    if (_started) return Future.value();
+    _started = true;
+    if (_subscriptions.channels.isEmpty) return Future.value();
+    return _fetch(_subscriptions.channels);
+  }
+
   /// Vuelve a pedir los videos de todos los canales suscritos.
   Future<void> refresh() {
+    _started = true;
     _generation++;
     _byChannel.clear();
     _failed.clear();
@@ -78,6 +88,7 @@ class FeedController extends ChangeNotifier {
   }
 
   void _onSubscriptionsChanged() {
+    if (!_started) return;
     final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id) && !_pending.contains(c.id) && !_gone.contains(c.id)).toList();
     _publish();
     if (missing.isNotEmpty) _fetch(missing);

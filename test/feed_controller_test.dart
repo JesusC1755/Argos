@@ -14,16 +14,31 @@ void main() {
   late SubscriptionsController subscriptions;
   late FeedController feed;
 
-  setUp(() {
+  setUp(() async {
     engine = FakeChannelEngine()
       ..videosByChannel['A'] = [video('a1', published: 'hace 3 días'), video('a2', published: 'hace 2 semanas')]
       ..videosByChannel['B'] = [video('b1', published: 'hace 5 horas'), video('b2', published: 'hace 1 mes')]
       ..videosByChannel['C'] = [video('c1', published: 'hace 1 día')];
     subscriptions = SubscriptionsController(store: FakeSubscriptionStore());
     feed = FeedController(engine: engine, subscriptions: subscriptions);
+    await feed.start();
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+  test('las suscripciones guardadas solo se consultan al activar el feed', () async {
+    feed.dispose();
+    feed = FeedController(engine: engine, subscriptions: subscriptions);
+
+    await subscriptions.subscribe(_a);
+    await settle();
+    expect(engine.requested, isEmpty);
+
+    await feed.start();
+    await feed.start();
+    expect(engine.requested, ['A']);
+    expect(feed.items.map((video) => video.id), ['a1', 'a2']);
+  });
 
   test('une los videos de los canales del más nuevo al más viejo', () async {
     await subscriptions.subscribe(_a);

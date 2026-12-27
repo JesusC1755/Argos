@@ -29,6 +29,7 @@ void main() {
     newVideos = NewVideosController(feed: feed);
     await newVideos.load();
     view = SubscriptionsViewController(feed: feed, subscriptions: subscriptions, history: history, newVideos: newVideos);
+    await feed.start();
     await subscriptions.subscribe(_a);
     await subscriptions.subscribe(_b);
     await Future<void>.delayed(Duration.zero);
