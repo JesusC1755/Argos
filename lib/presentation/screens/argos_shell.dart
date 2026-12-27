@@ -68,6 +68,7 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
       _index < 2 &&
       _navigators[_index].currentState?.canPop() == false &&
+      !widget.services.nowPlaying.verificationPending &&
       !widget.services.nowPlaying.isExpanded;
 
   /// Da tiempo para elegir un video al volver. Cada cambio de pantalla vuelve a evaluar la carga.
@@ -89,10 +90,11 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
   /// la ventana flotante automática de si el video está en grande.
   void _onNowPlayingChanged() {
     final expanded = widget.services.nowPlaying.isExpanded;
-    if (expanded == _wasExpanded) return;
-    _wasExpanded = expanded;
-    widget.services.pip.setVideoOnScreen(expanded);
-    _expansion.animateTo(expanded ? 1 : 0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    if (expanded != _wasExpanded) {
+      _wasExpanded = expanded;
+      widget.services.pip.setVideoOnScreen(expanded);
+      _expansion.animateTo(expanded ? 1 : 0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
     _scheduleFeedRefresh();
   }
 

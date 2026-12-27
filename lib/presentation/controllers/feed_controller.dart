@@ -20,16 +20,23 @@ class FeedController extends ChangeNotifier {
 
   final IChannelEngine _engine;
   final SubscriptionsController _subscriptions;
+  final bool Function()? _automaticRequestsPaused;
 
-  FeedController({required IChannelEngine engine, required SubscriptionsController subscriptions})
+  FeedController({
+    required IChannelEngine engine,
+    required SubscriptionsController subscriptions,
+    bool Function()? automaticRequestsPaused,
+  })
       : _engine = engine,
-        _subscriptions = subscriptions {
+        _subscriptions = subscriptions,
+        _automaticRequestsPaused = automaticRequestsPaused {
     _subscriptions.addListener(_onSubscriptionsChanged);
   }
 
   final Map<String, List<VideoSummary>> _byChannel = {};
   List<VideoSummary> _items = const [];
   bool _started = false;
+  final Set<String> _deferred = {};
   int _loading = 0;
   final Set<String> _failed = {};
 
@@ -68,33 +75,48 @@ class FeedController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Lee las novedades por primera vez cuando se muestra Inicio o Suscripciones.
+  bool get _automaticPaused => _automaticRequestsPaused?.call() ?? false;
+
+  /// Lee las novedades que aún faltan cuando se muestra Inicio o Suscripciones.
   Future<void> start() {
-    if (_started) return Future.value();
+    if (_automaticPaused) return Future.value();
     _started = true;
-    if (_subscriptions.channels.isEmpty) return Future.value();
-    return _fetch(_subscriptions.channels);
+    final missing = _missingChannels.where((c) => !_failed.contains(c.id)).toList();
+    _deferred.removeAll(missing.map((c) => c.id));
+    return missing.isEmpty ? Future.value() : _fetch(missing, automatic: true);
   }
 
   /// Vuelve a pedir los videos de todos los canales suscritos.
-  Future<void> refresh() {
+  Future<void> refresh({bool automatic = false}) {
+    if (automatic && _automaticPaused) return Future.value();
+    if (automatic && _deferred.isNotEmpty) return start();
     _started = true;
+    _deferred.clear();
     _generation++;
-    _byChannel.clear();
+    if (!automatic) _byChannel.clear();
     _failed.clear();
     _gone.clear();
     _pending.clear();
-    return _fetch(_subscriptions.channels);
+    return _fetch(_subscriptions.channels, automatic: automatic);
   }
+
+  Iterable<ChannelInfo> get _missingChannels =>
+      _subscriptions.channels.where((c) =>
+        (!_byChannel.containsKey(c.id) || _deferred.contains(c.id)) && !_pending.contains(c.id) && !_gone.contains(c.id));
 
   void _onSubscriptionsChanged() {
     if (!_started) return;
-    final missing = _subscriptions.channels.where((c) => !_byChannel.containsKey(c.id) && !_pending.contains(c.id) && !_gone.contains(c.id)).toList();
+    _deferred.retainAll(_subscriptions.channels.map((c) => c.id));
     _publish();
-    if (missing.isNotEmpty) _fetch(missing);
+    if (_automaticPaused) return;
+    final missing = _missingChannels.toList();
+    if (missing.isNotEmpty) {
+      _deferred.removeAll(missing.map((c) => c.id));
+      _fetch(missing, automatic: true);
+    }
   }
 
-  Future<void> _fetch(List<ChannelInfo> channels) async {
+  Future<void> _fetch(List<ChannelInfo> channels, {required bool automatic}) async {
     final generation = _generation;
     final queue = Queue.of(channels);
     _pending.addAll(channels.map((c) => c.id));
@@ -103,7 +125,7 @@ class FeedController extends ChangeNotifier {
     notifyListeners();
 
     Future<void> worker() async {
-      while (queue.isNotEmpty) {
+      while (queue.isNotEmpty && generation == _generation && (!automatic || !_automaticPaused)) {
         final channel = queue.removeFirst();
         try {
           final fetched = await _engine.videos(channel.id);
@@ -115,6 +137,7 @@ class FeedController extends ChangeNotifier {
         } on ChannelUnavailableException {
           if (generation != _generation) return;
           talker.info('El canal ${channel.name} ya no existe en YouTube');
+          _byChannel.remove(channel.id);
           _gone.add(channel.id);
           _failed.remove(channel.id);
           _pending.remove(channel.id);
@@ -130,6 +153,11 @@ class FeedController extends ChangeNotifier {
     }
 
     await Future.wait(List.generate(min(_parallelRequests, channels.length), (_) => worker()));
+    if (generation == _generation && queue.isNotEmpty) {
+      final remaining = queue.map((channel) => channel.id);
+      _deferred.addAll(remaining);
+      _pending.removeAll(remaining);
+    }
     _loading--;
     _publish();
   }

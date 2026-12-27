@@ -31,6 +31,7 @@ void main() {
   late WatchHistoryController history;
   late SearchHistoryController searches;
   late DateTime now;
+  late bool automaticPaused;
   late HomeFeedController home;
 
   setUp(() async {
@@ -44,6 +45,7 @@ void main() {
     history = WatchHistoryController(store: FakeWatchHistoryStore());
     searches = SearchHistoryController();
     now = DateTime(2026, 12, 5, 12);
+    automaticPaused = false;
     home = HomeFeedController(
       search: search,
       details: details,
@@ -51,6 +53,7 @@ void main() {
       subscriptions: subscriptions,
       history: history,
       searches: searches,
+      automaticRequestsPaused: () => automaticPaused,
       now: () => now,
     );
   });
@@ -170,6 +173,18 @@ void main() {
 
     test('pasados 30 minutos sí', () async {
       now = now.add(const Duration(minutes: 31));
+      await home.refreshIfStale();
+      expect(search.requested, ['rock']);
+    });
+
+    test('conserva Inicio durante la verificación y lo renueva al reanudarse', () async {
+      automaticPaused = true;
+      now = now.add(const Duration(hours: 2));
+      await home.refreshIfStale();
+      expect(search.requested, isEmpty);
+      expect(ids(), ['k1']);
+
+      automaticPaused = false;
       await home.refreshIfStale();
       expect(search.requested, ['rock']);
     });

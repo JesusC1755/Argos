@@ -77,6 +77,7 @@ class HomeFeedController extends ChangeNotifier {
   final WatchHistoryController _history;
   final SearchHistoryController _searches;
   final DateTime Function() _now;
+  final bool Function()? _automaticRequestsPaused;
 
   HomeFeedController({
     required ISearchEngine search,
@@ -85,6 +86,7 @@ class HomeFeedController extends ChangeNotifier {
     required SubscriptionsController subscriptions,
     required WatchHistoryController history,
     required SearchHistoryController searches,
+    bool Function()? automaticRequestsPaused,
     DateTime Function() now = DateTime.now,
   })  : _search = search,
         _details = details,
@@ -92,6 +94,7 @@ class HomeFeedController extends ChangeNotifier {
         _subscriptions = subscriptions,
         _history = history,
         _searches = searches,
+        _automaticRequestsPaused = automaticRequestsPaused,
         _now = now;
 
   /// Relacionados de cada video visto, resultados de cada búsqueda y lo pedido para cada tema.
@@ -293,16 +296,18 @@ class HomeFeedController extends ChangeNotifier {
   /// Vuelve a pedirlo todo (deslizar para actualizar).
   Future<void> refresh() => Future.wait([_feed.refresh(), _loadSources()]);
 
+  bool get _automaticPaused => _automaticRequestsPaused?.call() ?? false;
+
   /// Carga al mostrar Inicio por primera vez o renueva el contenido después de media hora.
   Future<void> refreshIfStale() {
     final loadedAt = _loadedAt;
-    if (_refreshing) return Future.value();
-    if (loadedAt == null) return Future.wait([_feed.start(), _loadSources()]);
-    if (_now().difference(loadedAt) < _staleAfter) return Future.value();
-    return refresh();
+    if (_refreshing || _automaticPaused) return Future.value();
+    if (loadedAt == null) return Future.wait([_feed.start(), _loadSources(automatic: true)]);
+    if (_now().difference(loadedAt) < _staleAfter) return _feed.start();
+    return Future.wait([_feed.refresh(automatic: true), _loadSources(automatic: true)]);
   }
 
-  Future<void> _loadSources() async {
+  Future<void> _loadSources({bool automatic = false}) async {
     final generation = ++_generation;
     _refreshing = true;
     _error = null;
@@ -313,23 +318,27 @@ class HomeFeedController extends ChangeNotifier {
       for (final entry in _history.entries.take(_watchedSources)) () => _loadRelated(entry.video.id, generation),
       for (final query in queries) () => _loadSearch(query, generation),
     ];
-    final failures = await _runLimited(tasks);
+    final failures = await _runLimited(tasks, automatic: automatic);
 
     if (generation != _generation) return;
     // Con los temas y las búsquedas ya en memoria se sabe qué tema está abierto, y se renueva.
     final topic = filter.topic;
     var topicFailed = false;
-    if (topic != null) {
+    if (topic != null && (!automatic || !_automaticPaused)) {
       try {
-        await _loadTopic(topic, generation);
+        await _loadTopic(topic, generation, automatic: automatic);
       } catch (e, st) {
         topicFailed = true;
         talker.error('No se pudo cargar el tema ${topic.label} del Inicio', e, st);
       }
       if (generation != _generation) return;
     }
-    _forgetUnused(queries, keepTopic: topic);
     _refreshing = false;
+    if (automatic && _automaticPaused) {
+      notifyListeners();
+      return;
+    }
+    _forgetUnused(queries, keepTopic: topic);
     _loadedAt = _now();
     if (tasks.isNotEmpty && failures == tasks.length && _mix().isEmpty) {
       _error = 'No se pudieron cargar videos. Desliza hacia abajo para reintentar.';
@@ -354,7 +363,7 @@ class HomeFeedController extends ChangeNotifier {
   }
 
   /// Pide lo que llena [topic] (hasta tres búsquedas) y lo deja intercalado. Falla si fallan todas.
-  Future<void> _loadTopic(VideoTopic topic, int generation) async {
+  Future<void> _loadTopic(VideoTopic topic, int generation, {bool automatic = false}) async {
     _loadingTopics.add(topic);
     notifyListeners();
     try {
@@ -363,7 +372,8 @@ class HomeFeedController extends ChangeNotifier {
       final failures = await _runLimited([
         for (var i = 0; i < queries.length; i++)
           () async => results[i] = (await _search.search(queries[i])).items.take(_perSearch).toList(),
-      ]);
+      ], automatic: automatic);
+      if (automatic && _automaticPaused) return;
       if (failures == queries.length) throw StateError('Fallaron las búsquedas del tema');
       if (generation == _generation) _byTopic[topic] = _interleave(results);
     } finally {
@@ -382,12 +392,12 @@ class HomeFeedController extends ChangeNotifier {
 
   /// Corre las tareas con [_parallelRequests] a la vez; una que falla no detiene a las demás.
   /// Devuelve cuántas fallaron.
-  Future<int> _runLimited(List<Future<void> Function()> tasks) async {
+  Future<int> _runLimited(List<Future<void> Function()> tasks, {required bool automatic}) async {
     final queue = Queue.of(tasks);
     var failures = 0;
 
     Future<void> worker() async {
-      while (queue.isNotEmpty) {
+      while (queue.isNotEmpty && (!automatic || !_automaticPaused)) {
         try {
           await queue.removeFirst()();
         } catch (e, st) {

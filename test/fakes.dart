@@ -191,11 +191,14 @@ class FakeChannelEngine implements IChannelEngine {
 
   /// Cabecera que da cada canal; los que faltan solo traen su nombre.
   final Map<String, ChannelInfo> infoByChannel = {};
+  final gates = <String, Completer<ChannelPage>>{};
   final requested = <String>[];
 
   @override
   Future<ChannelPage> videos(String channelId) async {
     requested.add(channelId);
+    final gate = gates[channelId];
+    if (gate != null) return gate.future;
     if (gone.contains(channelId)) throw ChannelUnavailableException(channelId);
     final videos = videosByChannel[channelId];
     if (videos == null) throw Exception('canal caído');

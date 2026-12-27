@@ -100,10 +100,11 @@ class AppServices {
     final subscriptions = SubscriptionsController(store: SqliteSubscriptionStore(database));
     final folders = DownloadFoldersController();
     final watchHistory = WatchHistoryController(store: SqliteWatchHistoryStore(database));
-    final feed = FeedController(engine: channels, subscriptions: subscriptions);
     final player = PlayerController(engine: NativePlayerEngine());
     final downloads = DownloadController(engine: NativeMediaEngine(), folders: folders);
     final nowPlaying = NowPlayingController(player: player, downloads: downloads, history: watchHistory);
+    bool automaticRequestsPaused() => nowPlaying.verificationPending;
+    final feed = FeedController(engine: channels, subscriptions: subscriptions, automaticRequestsPaused: automaticRequestsPaused);
     final detailsEngine = NativeVideoDetailsEngine();
     final videoDetails = VideoDetailsController(engine: detailsEngine, nowPlaying: nowPlaying);
     final searchHistory = SearchHistoryController();
@@ -131,6 +132,7 @@ class AppServices {
         subscriptions: subscriptions,
         history: watchHistory,
         searches: searchHistory,
+        automaticRequestsPaused: automaticRequestsPaused,
       ),
       newVideos: NewVideosController(feed: feed),
       videoDetails: videoDetails,

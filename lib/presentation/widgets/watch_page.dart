@@ -47,7 +47,9 @@ class _WatchPageState extends State<WatchPage> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      if (_scroll.position.extentAfter < _loadMoreDistance) services.related.loadMore();
+      if (!services.nowPlaying.verificationPending && _scroll.position.extentAfter < _loadMoreDistance) {
+        services.related.loadMore();
+      }
     });
   }
 

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:argos/domain/models/channel_info.dart';
+import 'package:argos/domain/models/search_page.dart';
 import 'package:argos/presentation/controllers/feed_controller.dart';
 import 'package:argos/presentation/controllers/subscriptions_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,6 +41,35 @@ void main() {
     await feed.start();
     expect(engine.requested, ['A']);
     expect(feed.items.map((video) => video.id), ['a1', 'a2']);
+  });
+
+  test('una pausa deja pendientes los canales que aún no se solicitaron', () async {
+    feed.dispose();
+    var paused = false;
+    feed = FeedController(engine: engine, subscriptions: subscriptions, automaticRequestsPaused: () => paused);
+    final channels = [for (var i = 0; i < 6; i++) ChannelInfo(id: 'P$i', name: 'P$i')];
+    for (final channel in channels) {
+      engine.videosByChannel[channel.id] = [video(channel.id)];
+      engine.gates[channel.id] = Completer<ChannelPage>();
+    }
+    await subscriptions.importChannels(channels);
+    final loading = feed.start();
+    expect(engine.requested, hasLength(4));
+
+    paused = true;
+    for (final channel in channels.take(4)) {
+      engine.gates.remove(channel.id)!.complete(ChannelPage(info: channel, page: SearchPage(items: [video(channel.id)])));
+    }
+    await loading;
+    await feed.start();
+    expect(engine.requested, hasLength(4));
+    expect(feed.items, hasLength(4));
+
+    paused = false;
+    engine.gates.clear();
+    await feed.start();
+    expect(engine.requested, channels.map((channel) => channel.id));
+    expect(feed.items, hasLength(6));
   });
 
   test('une los videos de los canales del más nuevo al más viejo', () async {
