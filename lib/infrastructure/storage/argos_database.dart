@@ -1,6 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
-/// Base de datos local (`argos.db`): suscripciones e historial de videos vistos.
+/// Base de datos local (`argos.db`): suscripciones, historial y caché de la pantalla de video.
 class ArgosDatabase {
   static const String fileName = 'argos.db';
 
@@ -8,7 +8,7 @@ class ArgosDatabase {
   static Future<Database> open({String? path}) async {
     return openDatabase(
       path ?? '${await getDatabasesPath()}/$fileName',
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE subscriptions (
@@ -28,7 +28,20 @@ class ArgosDatabase {
             position_s INTEGER NOT NULL,
             watched_at INTEGER NOT NULL
           )''');
+        await _createVideoPageCache(db);
+      },
+      onUpgrade: (db, oldVersion, _) async {
+        if (oldVersion < 2) await _createVideoPageCache(db);
       },
     );
   }
+
+  static Future<void> _createVideoPageCache(Database db) => db.execute('''
+    CREATE TABLE video_page_cache (
+      video_id TEXT NOT NULL,
+      section TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      fetched_at INTEGER NOT NULL,
+      PRIMARY KEY (video_id, section)
+    )''');
 }
