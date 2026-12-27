@@ -6,6 +6,7 @@ import '../../domain/models/subscription_import.dart';
 import '../../infrastructure/device_permissions.dart';
 import '../app_services.dart';
 import '../controllers/subscriptions_import_controller.dart';
+import '../widgets/confirm_history_deletion.dart';
 import '../widgets/updates_section.dart';
 
 /// Ajustes: carpetas de descarga, permisos y borrado de historiales.
@@ -58,19 +59,13 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
     await _loadPermissions();
   }
 
-  Future<void> _confirmClear(String what, Future<void> Function() clear) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Borrar $what'),
-        content: const Text('No se puede deshacer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Borrar')),
-        ],
-      ),
+  Future<void> _clearSearchHistory() async {
+    final confirmed = await confirmHistoryDeletion(
+      context,
+      title: 'Borrar el historial de búsquedas',
+      description: 'No se puede deshacer.',
     );
-    if (confirmed == true) await clear();
+    if (confirmed) await _services.searchHistory.clear();
   }
 
   /// Explica cómo sacar el archivo de Google y, si se quiere seguir, deja elegirlo e importa.
@@ -174,12 +169,8 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
               onChanged: _services.watchHistory.setPaused,
             ),
             ListTile(
-              title: const Text('Borrar historial de videos'),
-              onTap: () => _confirmClear('el historial de videos', _services.watchHistory.clear),
-            ),
-            ListTile(
               title: const Text('Borrar historial de búsquedas'),
-              onTap: () => _confirmClear('el historial de búsquedas', _services.searchHistory.clear),
+              onTap: _clearSearchHistory,
             ),
           ],
         ),
