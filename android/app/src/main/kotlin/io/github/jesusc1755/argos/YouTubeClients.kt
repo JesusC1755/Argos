@@ -22,7 +22,7 @@ object YouTubeClients {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     }
 
-    /** Cliente IOS_PRODUCER: el análisis de un video (formatos con URL directa) y su reproducción. */
+    /** Cliente IOS_PRODUCER: cabecera al leer pistas y referencia de análisis para el diagnóstico manual. */
     object IosProducer {
         const val NAME = "IOS_PRODUCER"
         const val ID = "92"
@@ -32,7 +32,7 @@ object YouTubeClients {
         val USER_AGENT = iosUserAgent("com.google.ios.youtubeproducer", VERSION, DEVICE_MODEL, OS_VERSION)
     }
 
-    /** Cliente IOS: la lista de subtítulos (IOS_PRODUCER no la trae). */
+    /** Cliente IOS: obtiene la lista de subtítulos. */
     object Ios {
         const val NAME = "IOS"
         const val ID = "5"

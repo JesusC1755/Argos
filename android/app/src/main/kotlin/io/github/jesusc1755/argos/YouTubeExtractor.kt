@@ -2,26 +2,28 @@ package io.github.jesusc1755.argos
 
 import org.json.JSONArray
 import org.json.JSONObject
+import org.schabi.newpipe.extractor.MediaFormat
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.downloader.Downloader
+import org.schabi.newpipe.extractor.downloader.Request
+import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
+import org.schabi.newpipe.extractor.stream.AudioTrackType
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
+import org.schabi.newpipe.extractor.stream.Stream
+import org.schabi.newpipe.extractor.stream.StreamType
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 
-/**
- * Análisis de YouTube con una sola petición al API interno (`/youtubei/v1/player`) y el cliente
- * IOS_PRODUCER. YouTube responde con URLs directas (sin desafío JS) en H.264 ≤1080p + AAC, también
- * para música con licencia, y tarda ~0,5 s.
- *
- * Devuelve un JSON con `title`, `uploader`, `thumbnail`, `duration` y `formats` (cada formato con
- * `format_id`, `url`, `vcodec`, `acodec`, `width`, `height`, `tbr`, `filesize`…), que es lo que
- * lee `MediaInfoParser` en Dart.
- *
- * Si YouTube rechaza la versión del cliente, actualizar `YouTubeClients.IosProducer` (ver ese archivo).
- */
+/** Adapta las pistas directas de NewPipe al análisis que comparten Flutter y Media3. */
 object YouTubeExtractor {
     class VerificationRequired : IOException("YouTube pidió verificar esta reproducción.")
 
-    private val client = YouTubeClients.IosProducer
-
-    /** También lo usan el reproductor y la descarga al pedir los streams. */
-    val USER_AGENT = client.USER_AGENT
+    /** Identificador HTTP que usan el reproductor y la descarga al leer las pistas. */
+    val USER_AGENT = YouTubeClients.IosProducer.USER_AGENT
 
     private val idPatterns = listOf(
         Regex("""^https?://(?:www\.|m\.|music\.)?youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/|v/)([A-Za-z0-9_-]{11})"""),
@@ -29,128 +31,112 @@ object YouTubeExtractor {
         Regex("""^https?://(?:www\.)?youtube-nocookie\.com/embed/([A-Za-z0-9_-]{11})"""),
     )
 
-    private val codecsRegex = Regex("""codecs="([^"]*)"""")
-
     /** Id del vídeo si [url] es de YouTube; null para cualquier otro sitio. */
     fun videoIdOf(url: String): String? =
         idPatterns.firstNotNullOfOrNull { it.find(url.trim())?.groupValues?.get(1) }
 
+    private val service by lazy {
+        NewPipe.init(NewPipeHttp())
+        ServiceList.YouTube
+    }
+
     fun analyze(videoId: String): String {
-        val response = YouTubeApi.post("player", requestBody(videoId), client.ID, client.VERSION, USER_AGENT)
-
-        val playability = response.optJSONObject("playabilityStatus")
-        val status = playability?.optString("status")
-        if (status != "OK") {
-            val reason = playability?.optString("reason")
-            if (status == "LOGIN_REQUIRED" && reason?.contains("not a bot", ignoreCase = true) == true) {
-                throw VerificationRequired()
+        val url = "https://www.youtube.com/watch?v=$videoId"
+        try {
+            val extractor = service.getStreamExtractor(url)
+            extractor.fetchPage()
+            if (extractor.id != videoId) throw IOException("La respuesta es de otro video")
+            if (extractor.streamType != StreamType.VIDEO_STREAM) {
+                throw IOException("Este video requiere un formato de reproducción distinto")
             }
-            throw IOException("YouTube respondió $status: $reason")
-        }
-        val details = response.optJSONObject("videoDetails")
-            ?: throw IOException("Respuesta sin videoDetails")
-        if (details.optString("videoId") != videoId) throw IOException("La respuesta es de otro vídeo")
-        // Los directos solo llegan por HLS, que no se descarga.
-        if (details.optBoolean("isLive") || details.optBoolean("isUpcoming")) {
-            throw IOException("Los directos y estrenos no se pueden descargar")
-        }
 
-        val streaming = response.optJSONObject("streamingData")
-            ?: throw IOException("Respuesta sin streamingData")
-        val formats = JSONArray()
-        for (key in listOf("formats", "adaptiveFormats")) {
-            val list = streaming.optJSONArray(key) ?: continue
-            for (i in 0 until list.length()) {
-                list.optJSONObject(i)?.let(::toFormat)?.let(formats::put)
+            val videos = extractor.videoOnlyStreams.mapNotNull { stream ->
+                val codec = stream.codec?.takeIf { it.startsWith("avc1") } ?: return@mapNotNull null
+                if (stream.format != MediaFormat.MPEG_4 || stream.width <= 0 || stream.height <= 0) {
+                    return@mapNotNull null
+                }
+                directFormat(stream, "mp4", codec, "none")
+                    ?.put("width", stream.width)
+                    ?.put("height", stream.height)
+                    ?.put("fps", stream.fps.takeIf { it > 0 })
+                    ?.put("format_note", "${minOf(stream.width, stream.height)}p")
             }
-        }
-        val all = (0 until formats.length()).map { formats.getJSONObject(it) }
-        if (all.none { it.getString("vcodec").startsWith("avc1") } || all.none { it.getString("vcodec") == "none" }) {
-            throw IOException("Sin formatos H.264 + audio con URL directa")
-        }
+            val audio = extractor.audioStreams.mapNotNull { stream ->
+                val codec = stream.codec?.takeIf { it.startsWith("mp4a") } ?: return@mapNotNull null
+                if (stream.format != MediaFormat.M4A) return@mapNotNull null
+                directFormat(stream, "m4a", "none", codec)?.apply {
+                    put("audio_is_default", stream.audioTrackType == null || stream.audioTrackType == AudioTrackType.ORIGINAL)
+                    stream.itagItem?.sampleRate?.takeIf { it > 0 }?.let { put("asr", it) }
+                    stream.itagItem?.audioChannels?.takeIf { it > 0 }?.let { put("audio_channels", it) }
+                }
+            }
+            if (videos.isEmpty() || audio.isEmpty()) {
+                throw IOException("NewPipe no devolvió pistas directas H.264 y AAC para este video")
+            }
 
+            return JSONObject()
+                .put("id", videoId)
+                .put("webpage_url", url)
+                .put("title", extractor.name)
+                .put("uploader", extractor.uploaderName)
+                .put("duration", extractor.length)
+                .put("thumbnail", extractor.thumbnails.maxByOrNull { it.width }?.url)
+                .put("formats", JSONArray(videos + audio))
+                .toString()
+        } catch (_: SignInConfirmNotBotException) {
+            throw VerificationRequired()
+        } catch (_: ReCaptchaException) {
+            throw VerificationRequired()
+        }
+    }
+
+    private fun directFormat(stream: Stream, extension: String, videoCodec: String, audioCodec: String): JSONObject? {
+        if (!stream.isUrl || stream.deliveryMethod != DeliveryMethod.PROGRESSIVE_HTTP ||
+            !stream.content.startsWith("https://")
+        ) return null
         return JSONObject()
-            .put("id", videoId)
-            .put("webpage_url", "https://www.youtube.com/watch?v=$videoId")
-            .put("title", details.optString("title"))
-            .put("uploader", details.optString("author"))
-            .put("channel", details.optString("author"))
-            .put("thumbnail", bestThumbnail(details, videoId))
-            .put("duration", details.optString("lengthSeconds").toLongOrNull() ?: 0L)
-            .put("formats", formats)
-            .toString()
-    }
-
-    private fun requestBody(videoId: String): JSONObject = JSONObject()
-        .put(
-            "context", JSONObject().put(
-                "client", JSONObject()
-                    .put("clientName", client.NAME)
-                    .put("clientVersion", client.VERSION)
-                    .put("deviceMake", "Apple")
-                    .put("deviceModel", client.DEVICE_MODEL)
-                    .put("userAgent", USER_AGENT)
-                    .put("osName", "iPhone")
-                    .put("osVersion", client.OS_VERSION)
-                    .put("hl", "en")
-                    .put("timeZone", "UTC")
-                    .put("utcOffsetMinutes", 0)
-            )
-        )
-        .put("videoId", videoId)
-        .put(
-            "playbackContext", JSONObject().put(
-                "contentPlaybackContext", JSONObject().put("html5Preference", "HTML5_PREF_WANTS")
-            )
-        )
-        .put("contentCheckOk", true)
-        .put("racyCheckOk", true)
-
-    /** Convierte un formato del API al JSON que lee Dart. Null si no trae URL directa. */
-    private fun toFormat(f: JSONObject): JSONObject? {
-        val url = f.optString("url").takeIf { it.isNotEmpty() } ?: return null
-        if (f.optBoolean("isDrc")) return null
-        val mime = f.optString("mimeType")
-        val type = mime.substringBefore(';').trim()
-        val codecs = codecsRegex.find(mime)?.groupValues?.get(1)
-            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }
-            ?: return null
-        val isVideo = type.startsWith("video/")
-        val container = type.substringAfter('/')
-        val ext = when {
-            container == "mp4" && !isVideo -> "m4a"
-            else -> container
-        }
-        val out = JSONObject()
-            .put("format_id", f.optInt("itag").toString())
-            .put("url", url)
-            .put("ext", ext)
+            .put("format_id", stream.id)
+            .put("url", stream.content)
+            .put("ext", extension)
             .put("protocol", "https")
-            .put("vcodec", if (isVideo) codecs[0] else "none")
-            .put("acodec", if (isVideo) codecs.getOrNull(1) ?: "none" else codecs[0])
-            .put("format_note", f.optString("qualityLabel").ifEmpty { f.optString("audioQuality") })
-        f.optString("contentLength").toLongOrNull()?.let { out.put("filesize", it) }
-        if (f.has("bitrate")) out.put("tbr", f.optLong("bitrate") / 1000.0)
-        if (isVideo) {
-            out.put("width", f.optInt("width"))
-            out.put("height", f.optInt("height"))
-            if (f.has("fps")) out.put("fps", f.optInt("fps"))
-        } else {
-            f.optString("audioSampleRate").toIntOrNull()?.let { out.put("asr", it) }
-            if (f.has("audioChannels")) out.put("audio_channels", f.optInt("audioChannels"))
-            // Vídeos doblados: varias pistas de audio; se marca la original.
-            val track = f.optJSONObject("audioTrack")
-            out.put("audio_is_default", track?.optBoolean("audioIsDefault") ?: true)
-        }
-        return out
+            .put("vcodec", videoCodec)
+            .put("acodec", audioCodec)
+            .apply {
+                val itag = stream.itagItem
+                itag?.contentLength?.takeIf { it > 0 }?.let { put("filesize", it) }
+                itag?.bitrate?.takeIf { it > 0 }?.let { put("tbr", it / 1000.0) }
+            }
     }
 
-    private fun bestThumbnail(details: JSONObject, videoId: String): String {
-        val list = details.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
-        val best = (0 until (list?.length() ?: 0))
-            .mapNotNull { list?.optJSONObject(it) }
-            .maxByOrNull { it.optInt("width") * it.optInt("height") }
-            ?.optString("url")
-        return best?.takeIf { it.isNotEmpty() } ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+    private class NewPipeHttp : Downloader() {
+        override fun execute(request: Request): Response {
+            val connection = URL(request.url()).openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = request.httpMethod()
+                connection.connectTimeout = 8_000
+                connection.readTimeout = 10_000
+                request.headers().forEach { (name, values) ->
+                    values.forEach { connection.addRequestProperty(name, it) }
+                }
+                request.dataToSend()?.let { body ->
+                    connection.doOutput = true
+                    connection.setFixedLengthStreamingMode(body.size)
+                    connection.outputStream.use { it.write(body) }
+                }
+
+                val status = connection.responseCode
+                if (status == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                    throw IOException("YouTube requiere iniciar sesión para abrir este video")
+                }
+                val stream = if (status >= 400) connection.errorStream else connection.inputStream
+                val body = stream?.bufferedReader()?.use { it.readText() }
+                val headers = connection.headerFields.entries
+                    .mapNotNull { (name, values) -> name?.let { it to values } }
+                    .toMap()
+                return Response(status, connection.responseMessage, headers, body, connection.url.toString())
+            } finally {
+                connection.disconnect()
+            }
+        }
     }
 }

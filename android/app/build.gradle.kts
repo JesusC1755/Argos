@@ -22,6 +22,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -60,6 +61,7 @@ android {
 
     buildTypes {
         release {
+            proguardFiles("newpipe-proguard.pro")
             if (hasReleaseKey) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
@@ -101,6 +103,8 @@ flutter {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
+    implementation("com.github.teamnewpipe:NewPipeExtractor:v0.27.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
     implementation("androidx.core:core:1.16.0")
     implementation("androidx.media3:media3-exoplayer:1.11.1")

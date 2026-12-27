@@ -6,9 +6,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Subtítulos de un video. La lista de pistas sale de una petición `player` con el cliente IOS
- * (`IOS_PRODUCER`, el que usa el análisis, no las trae) y cada pista se descarga en VTT desde su
- * propia URL, que firma YouTube.
+ * Subtítulos de un video. La lista de pistas sale de una petición al cliente IOS y cada pista se
+ * descarga en VTT desde su propia URL, que firma YouTube.
  *
  * Si YouTube deja de devolver pistas, actualizar `YouTubeClients.Ios` (ver ese archivo).
  */

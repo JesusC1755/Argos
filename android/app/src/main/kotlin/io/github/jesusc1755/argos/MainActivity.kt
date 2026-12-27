@@ -168,7 +168,7 @@ class MainActivity : FlutterActivity() {
                         try {
                             val started = System.currentTimeMillis()
                             val analysis = YouTubeAnalysis.cachedOrAnalyze(applicationContext, url)
-                            val source = if (analysis.fromCache) "caché" else "YouTube"
+                            val source = if (analysis.fromCache) "caché" else "NewPipeExtractor"
                             Log.i(TAG, "Análisis desde $source: ${System.currentTimeMillis() - started} ms")
                             withContext(Dispatchers.Main) {
                                 result.success(mapOf("json" to analysis.json, "fromCache" to analysis.fromCache))

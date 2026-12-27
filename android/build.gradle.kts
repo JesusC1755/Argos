@@ -2,6 +2,12 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven("https://jitpack.io") {
+            content {
+                includeModule("com.github.teamnewpipe", "NewPipeExtractor")
+                includeModule("com.github.TeamNewPipe", "nanojson")
+            }
+        }
     }
 }
 
