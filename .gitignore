@@ -25,6 +25,9 @@ app.*.map.json
 # Entregables locales (dist/v<versión>/)
 /dist/
 
+# Grafo local de Graphify
+/graphify-out/
+
 # IDE y sistema
 *.iml
 .idea/
@@ -32,7 +35,8 @@ app.*.map.json
 *.log
 *.swp
 
-# Archivos de Claude y planes (solo locales)
+# Archivos de agentes y planes (solo locales)
+/AGENTS.md
 .claude/
 CLAUDE.md
 PLAN.md

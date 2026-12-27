@@ -1,0 +1,25 @@
+# Artefactos, cachés y configuración local
+.git/
+.agents/
+.aws/
+.claude/
+.codex/
+.dart_tool/
+.gradle/
+.kotlin/
+.cxx/
+build/
+coverage/
+dist/
+graphify-out/
+
+# Credenciales y archivos de firma
+.env
+.env.*
+key.properties
+local.properties
+*.jks
+*.keystore
+
+# Las pruebas se indexan y sus datos de ejemplo se consultan en el código fuente.
+/test/fixtures/
