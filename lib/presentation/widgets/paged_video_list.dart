@@ -60,7 +60,6 @@ class _PagedVideoListState extends State<PagedVideoList> {
     return ListenableBuilder(
       listenable: Listenable.merge([_controller, widget.services.watchHistory]),
       builder: (context, _) {
-        if (_controller.isLoading) return const Center(child: CircularProgressIndicator());
         final items = _controller.items;
         final headers = widget.header == null ? 0 : 1;
         final body = items.isEmpty ? 1 : items.length + 1;
@@ -70,7 +69,9 @@ class _PagedVideoListState extends State<PagedVideoList> {
           itemBuilder: (context, index) {
             if (index < headers) return widget.header;
             final i = index - headers;
-            if (items.isEmpty) return _emptyMessage();
+            if (items.isEmpty) {
+              return _controller.isLoading ? VideoListSkeleton(inset: widget.insetVideoTiles) : _emptyMessage();
+            }
             if (i < items.length) return _tile(context, items[i]);
             return _footer();
           },
@@ -101,7 +102,7 @@ class _PagedVideoListState extends State<PagedVideoList> {
 
   Widget _footer() {
     if (_controller.isLoadingMore) {
-      return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+      return VideoListSkeleton(inset: widget.insetVideoTiles, count: 1);
     }
     final error = _controller.error;
     if (error != null) {

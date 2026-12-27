@@ -5,6 +5,7 @@ import '../controllers/home_feed_controller.dart';
 import '../navigation.dart';
 import '../widgets/feed_video_list.dart';
 import '../widgets/filter_chip_bar.dart';
+import '../widgets/video_tile.dart';
 
 /// Inicio: videos variados según lo que se sigue, se ve y se busca, con una fila de filtros arriba
 /// y el acceso a la búsqueda.
@@ -49,7 +50,9 @@ class FeedTab extends StatelessWidget {
   }
 
   Widget _body() {
-    if (!services.subscriptions.isLoaded) return const SizedBox.shrink();
+    if (!services.subscriptions.isLoaded) {
+      return const SingleChildScrollView(child: VideoListSkeleton(inset: true));
+    }
     final filter = _home.filter;
     return Column(
       children: [

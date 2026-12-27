@@ -42,7 +42,7 @@ class FeedVideoList extends StatelessWidget {
         itemCount: videos.isEmpty ? 2 : videos.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) return _top(context);
-          if (videos.isEmpty) return _empty(context);
+          if (videos.isEmpty) return _empty();
           final video = videos[index - 1];
           return VideoTile(
             video: video,
@@ -97,9 +97,9 @@ class FeedVideoList extends StatelessWidget {
     );
   }
 
-  Widget _empty(BuildContext context) {
+  Widget _empty() {
     if (isLoading ?? services.feed.isLoading) {
-      return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+      return VideoListSkeleton(inset: insetVideoTiles);
     }
     return Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(emptyText, textAlign: TextAlign.center)));
   }

@@ -38,4 +38,18 @@ void main() {
     expect(tester.getTopLeft(find.byType(VideoThumbnail)).dx, 0);
     expect(find.text('Canal · 1,3\u00a0K visualizaciones · hace 2 días'), findsOneWidget);
   });
+
+  testWidgets('las miniaturas de carga conservan el tamaño y el margen de la tarjeta real', (tester) async {
+    for (final inset in [true, false]) {
+      await pumpTile(tester, inset: inset);
+      final thumbnail = tester.getRect(find.byType(VideoThumbnail));
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: VideoListSkeleton(inset: inset, count: 1),
+        ),
+      ));
+      expect(tester.getRect(find.byType(AspectRatio)), thumbnail);
+    }
+  });
 }

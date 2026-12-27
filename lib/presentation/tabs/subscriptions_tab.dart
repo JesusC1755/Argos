@@ -6,6 +6,7 @@ import '../navigation.dart';
 import '../widgets/channel_strip.dart';
 import '../widgets/feed_video_list.dart';
 import '../widgets/filter_chip_bar.dart';
+import '../widgets/video_tile.dart';
 
 /// Suscripciones: la fila de canales (con punto azul si tienen novedades), unos filtros y los
 /// videos de los canales suscritos. Tocar un canal filtra la lista y «Canales» abre la lista completa.
@@ -48,7 +49,9 @@ class _SubscriptionsTabState extends State<SubscriptionsTab> {
       body: ListenableBuilder(
         listenable: Listenable.merge([_view, _services.feed, _services.subscriptions, _services.watchHistory, _services.newVideos]),
         builder: (context, _) {
-          if (!_services.subscriptions.isLoaded) return const SizedBox.shrink();
+          if (!_services.subscriptions.isLoaded) {
+            return const SingleChildScrollView(child: VideoListSkeleton(inset: true));
+          }
           if (_services.subscriptions.channels.isEmpty) {
             return const Center(child: Text('Aún no tienes suscripciones'));
           }
