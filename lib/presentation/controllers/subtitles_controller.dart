@@ -74,21 +74,22 @@ class SubtitlesController extends ChangeNotifier {
 
   void _onNowPlayingChanged() {
     final id = _nowPlaying.video?.id;
-    if (id == _videoId) return;
-    _videoId = id;
-    _generation++;
-    _tracks = null;
-    _selected = null;
-    _cues = const [];
-    _error = null;
-    _isLoading = false;
-    _autoLoadPending = id != null && _wantsSubtitles;
-    notifyListeners();
+    if (id != _videoId) {
+      _videoId = id;
+      _generation++;
+      _tracks = null;
+      _selected = null;
+      _cues = const [];
+      _error = null;
+      _isLoading = false;
+      _autoLoadPending = id != null && _wantsSubtitles;
+      notifyListeners();
+    }
     _onPlayerChanged();
   }
 
   void _onPlayerChanged() {
-    if (!_autoLoadPending || !_player.state.isPlaying) return;
+    if (!_autoLoadPending || _nowPlaying.isPreparing || !_player.state.isPlaying) return;
     _autoLoadPending = false;
     loadTracks();
   }

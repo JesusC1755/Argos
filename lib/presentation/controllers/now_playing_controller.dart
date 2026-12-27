@@ -24,6 +24,7 @@ class NowPlayingController extends ChangeNotifier {
   /// Para descartar el arranque de un video que ya se reemplazó por otro.
   int _generation = 0;
 
+  bool _isPreparing = false;
   bool _expanded = false;
 
   /// Los videos que se vieron antes del actual en esta sesión, el último al final.
@@ -31,6 +32,9 @@ class NowPlayingController extends ChangeNotifier {
 
   /// El video cargado; null si no hay ninguno.
   VideoSummary? get video => _video;
+
+  /// El video actual está obteniendo sus pistas o arrancando el reproductor.
+  bool get isPreparing => _isPreparing;
 
   /// El video se ve en grande (pantalla completa); si no, queda en la tarjeta flotante.
   bool get isExpanded => _expanded;
@@ -72,7 +76,7 @@ class NowPlayingController extends ChangeNotifier {
   /// Vuelve a intentar con el video actual (tras un error al analizarlo).
   Future<void> retry() {
     final video = _video;
-    return video == null ? Future.value() : _start(video);
+    return video == null || _isPreparing ? Future.value() : _start(video);
   }
 
   /// Detiene el video y lo quita de la tarjeta flotante.
@@ -80,6 +84,7 @@ class NowPlayingController extends ChangeNotifier {
     _generation++;
     _releaseRecorder();
     _video = null;
+    _isPreparing = false;
     _previous.clear();
     setExpanded(false);
     notifyListeners();
@@ -91,17 +96,25 @@ class NowPlayingController extends ChangeNotifier {
     final generation = ++_generation;
     _releaseRecorder();
     _video = video;
+    _isPreparing = true;
     notifyListeners();
-    if (player.hasVideo) await player.stop();
+    try {
+      if (player.hasVideo) await player.stop();
+      if (generation != _generation) return;
+      await downloads.analyze(video.url);
+      final info = downloads.info;
+      if (generation != _generation || info == null || info.videoOptions.isEmpty) return;
 
-    await downloads.analyze(video.url);
-    final info = downloads.info;
-    if (generation != _generation || info == null || info.videoOptions.isEmpty) return;
-
-    await player.play(info, info.videoOptions.first, start: _history.resumeAt(video.id) ?? Duration.zero);
-    if (generation != _generation) return;
-    _history.record(video);
-    _recorder = PlaybackProgressRecorder(player: player, history: _history, video: video);
+      await player.play(info, info.videoOptions.first, start: _history.resumeAt(video.id) ?? Duration.zero);
+      if (generation != _generation) return;
+      _history.record(video);
+      _recorder = PlaybackProgressRecorder(player: player, history: _history, video: video);
+    } finally {
+      if (generation == _generation) {
+        _isPreparing = false;
+        notifyListeners();
+      }
+    }
     await downloads.restoreActiveDownload();
   }
 
@@ -112,6 +125,7 @@ class NowPlayingController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
     _releaseRecorder();
     super.dispose();
   }

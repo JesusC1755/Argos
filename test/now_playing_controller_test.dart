@@ -142,6 +142,18 @@ void main() {
     expect(mediaEngine.analyzed, [_a.url, _a.url]);
   });
 
+  test('reintentar mientras llegan las pistas conserva la solicitud en curso', () async {
+    final analysis = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = analysis;
+    final opening = nowPlaying.open(_a);
+    await nowPlaying.retry();
+    expect(mediaEngine.analyzed, [_a.url]);
+
+    analysis.complete(mediaInfo(_a.url));
+    await opening;
+    expect(playerEngine.loads, hasLength(1));
+  });
+
   test('ampliar el video avisa solo si cambia y mantiene la pantalla encendida', () async {
     await nowPlaying.open(_a);
     var notified = 0;

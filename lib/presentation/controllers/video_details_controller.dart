@@ -7,9 +7,8 @@ import '../../domain/models/video_details.dart';
 import '../../domain/ports/video_details_engine_port.dart';
 import 'now_playing_controller.dart';
 
-/// Los datos del video que suena (su canal, por ahora). Los pide al cambiar de video y recuerda
-/// los últimos, así que volver a uno ya visto no repite la petición. Si falla, no hay datos y el
-/// video sigue reproduciéndose.
+/// Canal, descripción y relacionados del video actual. Espera a que termine la preparación del
+/// reproductor y reutiliza los datos recientes al volver a un video.
 class VideoDetailsController extends ChangeNotifier {
   static const int _cacheSize = 20;
 
@@ -25,6 +24,7 @@ class VideoDetailsController extends ChangeNotifier {
   final LinkedHashMap<String, VideoDetails> _cache = LinkedHashMap();
   String? _videoId;
   VideoDetails? _details;
+  bool _requested = false;
 
   /// Para descartar la respuesta de un video que ya se cambió por otro.
   int _generation = 0;
@@ -34,12 +34,22 @@ class VideoDetailsController extends ChangeNotifier {
 
   void _onNowPlayingChanged() {
     final id = _nowPlaying.video?.id;
-    if (id == _videoId) return;
-    _videoId = id;
-    _details = id == null ? null : _cache[id];
-    final generation = ++_generation;
-    notifyListeners();
-    if (id != null && _details == null) _fetch(id, generation);
+    if (id != _videoId) {
+      _videoId = id;
+      _details = null;
+      _requested = false;
+      _generation++;
+      notifyListeners();
+    }
+    if (id == null || _requested || _nowPlaying.isPreparing) return;
+    _requested = true;
+    final cached = _cache[id];
+    if (cached == null) {
+      _fetch(id, _generation);
+    } else {
+      _details = cached;
+      notifyListeners();
+    }
   }
 
   Future<void> _fetch(String id, int generation) async {
@@ -57,6 +67,7 @@ class VideoDetailsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
     _nowPlaying.removeListener(_onNowPlayingChanged);
     super.dispose();
   }

@@ -77,7 +77,7 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
     _feedRefresh = Timer(_feedRefreshDelay, () {
       if (!_canRefreshFeed) return;
       final services = widget.services;
-      if (services.downloads.isAnalyzing || services.player.state.isBuffering) {
+      if (services.nowPlaying.isPreparing || services.downloads.isAnalyzing || services.player.state.isBuffering) {
         _scheduleFeedRefresh();
         return;
       }

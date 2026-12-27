@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:argos/domain/models/channel_info.dart';
+import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/video_details.dart';
 import 'package:argos/presentation/controllers/download_controller.dart';
 import 'package:argos/presentation/controllers/download_folders_controller.dart';
@@ -21,6 +22,7 @@ VideoDetails _details(String channel) => VideoDetails(channel: ChannelInfo(id: '
 
 void main() {
   late FakeVideoDetailsEngine engine;
+  late FakeMediaEngine mediaEngine;
   late NowPlayingController nowPlaying;
   late VideoDetailsController details;
 
@@ -29,9 +31,10 @@ void main() {
     engine = FakeVideoDetailsEngine()
       ..byId[_a.id] = _details('A')
       ..byId[_b.id] = _details('B');
+    mediaEngine = FakeMediaEngine();
     nowPlaying = NowPlayingController(
       player: PlayerController(engine: FakePlayerEngine()),
-      downloads: DownloadController(engine: FakeMediaEngine(), folders: DownloadFoldersController()),
+      downloads: DownloadController(engine: mediaEngine, folders: DownloadFoldersController()),
       history: WatchHistoryController(store: FakeWatchHistoryStore()),
     );
     details = VideoDetailsController(engine: engine, nowPlaying: nowPlaying);
@@ -39,11 +42,30 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-  test('pide los datos al abrir un video', () async {
-    await nowPlaying.open(_a);
+  test('espera las pistas antes de pedir los datos del video', () async {
+    final analysis = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = analysis;
+    final opening = nowPlaying.open(_a);
+    await settle();
+    expect(mediaEngine.analyzed, [_a.url]);
+    expect(engine.requested, isEmpty);
+
+    analysis.complete(mediaInfo(_a.url));
+    await opening;
     await settle();
     expect(details.details?.channel.name, 'A');
     expect(engine.requested, [_a.id]);
+  });
+
+  test('cerrar durante el análisis descarta la consulta de datos pendiente', () async {
+    final analysis = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = analysis;
+    final opening = nowPlaying.open(_a);
+    await nowPlaying.close();
+    analysis.complete(mediaInfo(_a.url));
+    await opening;
+    expect(engine.requested, isEmpty);
+    expect(details.details, isNull);
   });
 
   test('volver a un video ya visto no repite la petición', () async {

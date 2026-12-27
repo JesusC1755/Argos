@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/player_state.dart';
 import 'package:argos/domain/models/subtitle.dart';
 import 'package:argos/presentation/controllers/download_controller.dart';
@@ -44,17 +45,19 @@ void main() {
   late FakeSubtitlesEngine engine;
   late NowPlayingController nowPlaying;
   late FakePlayerEngine playerEngine;
+  late FakeMediaEngine mediaEngine;
   late SubtitlesController subtitles;
 
   Future<void> build([Map<String, Object> prefs = const {}]) async {
     SharedPreferences.setMockInitialValues(prefs);
     engine = FakeSubtitlesEngine();
     playerEngine = FakePlayerEngine();
+    mediaEngine = FakeMediaEngine();
     final player = PlayerController(engine: playerEngine);
     nowPlaying = NowPlayingController(
       player: player,
       downloads: DownloadController(
-          engine: FakeMediaEngine(), folders: DownloadFoldersController()),
+          engine: mediaEngine, folders: DownloadFoldersController()),
       history: WatchHistoryController(store: FakeWatchHistoryStore()),
     );
     subtitles = SubtitlesController(
@@ -197,6 +200,25 @@ void main() {
   });
 
   group('recordar el idioma', () {
+    test('el video anterior sonando no activa los subtítulos del nuevo', () async {
+      await build({'subtitles_enabled': true, 'subtitles_language': 'es-419'});
+      await open('aaaaaaaaaaa');
+      await startPlaying();
+      expect(engine.requestedTracks, ['aaaaaaaaaaa']);
+
+      final next = video('bbbbbbbbbbb');
+      final analysis = Completer<MediaInfo>();
+      mediaEngine.gates[next.url] = analysis;
+      final opening = nowPlaying.open(next);
+      await settle();
+      expect(engine.requestedTracks, ['aaaaaaaaaaa']);
+
+      analysis.complete(mediaInfo(next.url));
+      await opening;
+      await startPlaying();
+      expect(engine.requestedTracks, ['aaaaaaaaaaa', next.id]);
+    });
+
     test('al elegir una pista se guarda que estaban puestos y el idioma',
         () async {
       await build();

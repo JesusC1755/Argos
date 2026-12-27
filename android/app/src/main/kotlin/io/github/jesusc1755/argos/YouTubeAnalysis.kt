@@ -4,6 +4,8 @@ import android.content.Context
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Análisis de un enlace de YouTube con caché para la reproducción y la descarga.
@@ -11,6 +13,7 @@ import java.security.MessageDigest
  */
 object YouTubeAnalysis {
     private const val TTL_MS = 3L * 60 * 60 * 1000
+    private val pendingByVideo = ConcurrentHashMap<String, CompletableDeferred<String>>()
 
     private fun dir(context: Context) = File(context.cacheDir, "info")
 
@@ -21,14 +24,22 @@ object YouTubeAnalysis {
         return File(dir(context), "$hash.json")
     }
 
-    /** Reutiliza un análisis vigente antes de consultar a YouTube. */
-    fun cachedOrAnalyze(context: Context, url: String): String =
-        cached(context, url) ?: analyze(context, url)
-
-    /** Consulta a YouTube, guarda el resultado en la caché y lo devuelve. */
-    fun analyze(context: Context, url: String): String {
+    /** Reutiliza la caché; si falta, comparte una consulta por ID entre los consumidores. */
+    suspend fun cachedOrAnalyze(context: Context, url: String): String {
         val videoId = YouTubeExtractor.videoIdOf(url) ?: throw IOException("El enlace no es de un video de YouTube")
-        return YouTubeExtractor.analyze(videoId).also { save(context, url, it) }
+        val canonicalUrl = canonicalUrl(videoId)
+        cached(context, url, canonicalUrl)?.let { return it }
+
+        val pending = CompletableDeferred<String>()
+        pendingByVideo.putIfAbsent(videoId, pending)?.let { return it.await() }
+
+        val result = runCatching {
+            // Otro consumidor pudo escribir la caché antes de que se registrara esta consulta.
+            cached(context, url, canonicalUrl) ?: YouTubeExtractor.analyze(videoId).also { save(context, canonicalUrl, it) }
+        }
+        pendingByVideo.remove(videoId, pending)
+        result.fold(pending::complete, pending::completeExceptionally)
+        return result.getOrThrow()
     }
 
     private fun save(context: Context, url: String, json: String) {
@@ -43,9 +54,19 @@ object YouTubeAnalysis {
         }
     }
 
-    /** Análisis vigente para [url], o null si no existe o caducó. */
+    private fun canonicalUrl(videoId: String) = "https://www.youtube.com/watch?v=$videoId"
+
+    /** Análisis vigente para el video. Acepta las entradas guardadas con el enlace original. */
     fun cached(context: Context, url: String): String? {
-        val file = fileFor(context, url)
+        val videoId = YouTubeExtractor.videoIdOf(url) ?: return null
+        return cached(context, url, canonicalUrl(videoId))
+    }
+
+    private fun cached(context: Context, url: String, canonicalUrl: String): String? =
+        readCache(fileFor(context, canonicalUrl))
+            ?: url.takeIf { it != canonicalUrl }?.let { readCache(fileFor(context, it)) }
+
+    private fun readCache(file: File): String? {
         if (!file.isFile || System.currentTimeMillis() - file.lastModified() >= TTL_MS) return null
         return try {
             file.readText()
@@ -56,6 +77,9 @@ object YouTubeAnalysis {
 
     fun discard(context: Context, url: String) {
         fileFor(context, url).delete()
+        val videoId = YouTubeExtractor.videoIdOf(url) ?: return
+        val canonicalUrl = canonicalUrl(videoId)
+        if (url != canonicalUrl) fileFor(context, canonicalUrl).delete()
     }
 
     fun cleanExpired(context: Context) {
