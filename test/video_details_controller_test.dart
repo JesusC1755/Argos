@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:argos/domain/models/channel_info.dart';
 import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/video_details.dart';
+import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/presentation/controllers/download_controller.dart';
 import 'package:argos/presentation/controllers/download_folders_controller.dart';
 import 'package:argos/presentation/controllers/now_playing_controller.dart';
@@ -66,6 +67,37 @@ void main() {
     await opening;
     expect(engine.requested, isEmpty);
     expect(details.details, isNull);
+  });
+
+  test('una verificación aplaza los datos hasta que se pueda reproducir el video', () async {
+    final rejected = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = rejected;
+    final opening = nowPlaying.open(_a);
+    rejected.completeError(const YouTubeVerificationRequired());
+    await opening;
+    expect(engine.requested, isEmpty);
+
+    mediaEngine.gates.remove(_a.url);
+    await nowPlaying.retry();
+    await settle();
+    expect(engine.requested, [_a.id]);
+    expect(details.details?.channel.name, 'A');
+  });
+
+  test('restaura los detalles guardados aunque la verificación siga activa', () async {
+    final rejected = Completer<MediaInfo>();
+    mediaEngine.gates[_a.url] = rejected;
+    final opening = nowPlaying.open(_a);
+    rejected.completeError(const YouTubeVerificationRequired());
+    await opening;
+
+    engine.savedById[_b.id] = _details('B guardado');
+    mediaEngine.gates[_b.url] = Completer<MediaInfo>()..complete(mediaInfo(_b.url, fromCache: true));
+    await nowPlaying.open(_b);
+    await settle();
+    expect(nowPlaying.verificationPending, isTrue);
+    expect(details.details?.channel.name, 'B guardado');
+    expect(engine.requested, isEmpty);
   });
 
   test('volver a un video ya visto no repite la petición', () async {

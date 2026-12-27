@@ -18,6 +18,7 @@ import '../infrastructure/native_video_details_engine.dart';
 import '../infrastructure/storage/argos_database.dart';
 import '../infrastructure/storage/sqlite_subscription_store.dart';
 import '../infrastructure/storage/sqlite_watch_history_store.dart';
+import '../infrastructure/storage/video_page_cache.dart';
 import '../infrastructure/system_screen_mode.dart';
 import 'controllers/comments_controller.dart';
 import 'controllers/download_controller.dart';
@@ -96,6 +97,7 @@ class AppServices {
   /// Abre la base local y crea los motores y controladores. Los datos se leen con [load].
   static Future<AppServices> create() async {
     final database = await ArgosDatabase.open();
+    final videoPageCache = VideoPageCache(database);
     final channels = NativeChannelEngine();
     final subscriptions = SubscriptionsController(store: SqliteSubscriptionStore(database));
     final folders = DownloadFoldersController();
@@ -105,7 +107,7 @@ class AppServices {
     final nowPlaying = NowPlayingController(player: player, downloads: downloads, history: watchHistory);
     bool automaticRequestsPaused() => nowPlaying.verificationPending;
     final feed = FeedController(engine: channels, subscriptions: subscriptions, automaticRequestsPaused: automaticRequestsPaused);
-    final detailsEngine = NativeVideoDetailsEngine();
+    final detailsEngine = NativeVideoDetailsEngine(videoPageCache);
     final videoDetails = VideoDetailsController(engine: detailsEngine, nowPlaying: nowPlaying);
     final searchHistory = SearchHistoryController();
     final searchEngine = NativeSearchEngine();

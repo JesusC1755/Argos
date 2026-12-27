@@ -59,6 +59,10 @@ class FakeVideoDetailsEngine implements IVideoDetailsEngine {
   final requested = <String>[];
   final gates = <String, Completer<VideoDetails>>{};
   final byId = <String, VideoDetails>{};
+  final savedById = <String, VideoDetails>{};
+
+  @override
+  Future<VideoDetails?> cachedDetails(String videoId) async => savedById[videoId];
 
   /// Páginas de relacionados por token, y los tokens pedidos.
   final morePages = <String, SearchPage>{};

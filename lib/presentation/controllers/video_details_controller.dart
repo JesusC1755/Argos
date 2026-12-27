@@ -24,6 +24,9 @@ class VideoDetailsController extends ChangeNotifier {
   final LinkedHashMap<String, VideoDetails> _cache = LinkedHashMap();
   String? _videoId;
   VideoDetails? _details;
+  Future<VideoDetails?>? _loading;
+  bool _checkedCache = false;
+  bool _manualRequest = false;
   bool _requested = false;
 
   /// Para descartar la respuesta de un video que ya se cambió por otro.
@@ -31,37 +34,69 @@ class VideoDetailsController extends ChangeNotifier {
 
   /// Datos del video que suena; null mientras llegan, si falla o si no hay video.
   VideoDetails? get details => _details;
+  String? get videoId => _videoId;
 
   void _onNowPlayingChanged() {
     final id = _nowPlaying.video?.id;
     if (id != _videoId) {
       _videoId = id;
       _details = null;
+      _loading = null;
+      _checkedCache = false;
+      _manualRequest = false;
       _requested = false;
       _generation++;
       notifyListeners();
     }
-    if (id == null || _requested || _nowPlaying.isPreparing) return;
-    _requested = true;
-    final cached = _cache[id];
-    if (cached == null) {
-      _fetch(id, _generation);
-    } else {
-      _details = cached;
-      notifyListeners();
-    }
+    if (id == null || _details != null || _loading != null || _nowPlaying.isPreparing) return;
+    if (_checkedCache && (_requested || _nowPlaying.verificationPending)) return;
+    _load(id);
   }
 
-  Future<void> _fetch(String id, int generation) async {
+  /// Obtiene también de YouTube si el usuario pidió abrir los comentarios y no hay datos locales.
+  Future<VideoDetails?> loadDetails() {
+    final id = _videoId;
+    if (id == null || _details != null) return Future.value(_details);
+    _manualRequest = true;
+    return _load(id);
+  }
+
+  Future<VideoDetails?> _load(String id) {
+    final generation = _generation;
+    return _loading ??= _readDetails(id, generation).whenComplete(() {
+      if (generation == _generation) {
+        _loading = null;
+        _manualRequest = false;
+      }
+    });
+  }
+
+  Future<VideoDetails?> _readDetails(String id, int generation) async {
     try {
-      final details = await _engine.details(id);
+      var details = _cache[id];
+      if (details == null && !_checkedCache) {
+        try {
+          details = await _engine.cachedDetails(id);
+        } catch (e, st) {
+          talker.warning('No se pudieron leer los datos guardados del video', e, st);
+        }
+        if (generation != _generation) return null;
+        _checkedCache = true;
+      }
+      if (details == null) {
+        if (!_manualRequest && (_requested || _nowPlaying.verificationPending || _nowPlaying.isPreparing)) return null;
+        _requested = true;
+        details = await _engine.details(id);
+        if (generation != _generation) return null;
+      }
       _cache[id] = details;
       if (_cache.length > _cacheSize) _cache.remove(_cache.keys.first);
-      if (generation != _generation) return;
       _details = details;
       notifyListeners();
+      return details;
     } catch (e, st) {
       talker.error('No se pudieron pedir los datos del video', e, st);
+      return null;
     }
   }
 
