@@ -6,32 +6,35 @@ import '../../domain/ports/comments_engine_port.dart';
 import 'player_controller.dart';
 import 'video_details_controller.dart';
 
-/// Los comentarios del video que suena, de 20 en 20. Empieza de nuevo cada vez que cambian los
-/// datos del video (de ahí sale el token de la primera página). La primera página se pide cuando el
-/// video ya suena, para poder enseñar el primer comentario en la tarjeta sin competir con las
-/// peticiones que hacen falta para empezar a verlo; si se abre la lista antes, se pide entonces.
+/// Restaura la primera página guardada por video. Cuando falta, la pide al empezar a reproducir
+/// o cuando el usuario abre la lista. Durante la verificación solo ese gesto permite consultar.
 class CommentsController extends ChangeNotifier {
   final ICommentsEngine _engine;
   final VideoDetailsController _details;
   final PlayerController _player;
+  final bool Function()? _automaticRequestsPaused;
 
-  CommentsController(
-      {required ICommentsEngine engine, required VideoDetailsController details, required PlayerController player})
+  CommentsController({
+    required ICommentsEngine engine,
+    required VideoDetailsController details,
+    required PlayerController player,
+    bool Function()? automaticRequestsPaused,
+  })
       : _engine = engine,
         _details = details,
-        _player = player {
+        _player = player,
+        _automaticRequestsPaused = automaticRequestsPaused {
     _details.addListener(_onDetailsChanged);
     _player.addListener(_onPlayerChanged);
   }
 
-  /// Token de la primera página que aún no se ha pedido.
-  String? _pendingToken;
-
-  Object? _source;
+  String? _videoId;
+  Future<void>? _readingCache;
+  Future<void>? _firstPageRequest;
+  bool _manualRequest = false;
   List<Comment> _comments = const [];
   String? _nextToken;
   String? _pageCount;
-  bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _loaded = false;
   String? _error;
@@ -40,81 +43,122 @@ class CommentsController extends ChangeNotifier {
   int _generation = 0;
 
   List<Comment> get comments => _comments;
-  bool get isLoading => _isLoading;
+  bool get automaticRequestsPaused => _automaticRequestsPaused?.call() == true;
+  bool get isLoading => _firstPageRequest != null ||
+      (!_loaded && _error == null && _details.details?.commentsToken != null && !automaticRequestsPaused);
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _nextToken != null;
 
   /// Último error en texto para mostrar; si ya hay [comments] es el de "cargar más".
   String? get error => _error;
 
-  /// El video tiene comentarios (o aún no se sabe): lo que decide si se enseña su tarjeta. Es falso
-  /// si el video los desactivó o si ya se pidieron y no hay ninguno.
-  bool get isVisible => _details.details?.commentsToken != null && !(_loaded && _comments.isEmpty && _error == null);
+  bool get _disabled => _details.details != null && _details.details?.commentsToken == null;
+
+  /// La tarjeta puede mostrar comentarios guardados aunque todavía falten los datos del video.
+  bool get isVisible => !_disabled && (_comments.isNotEmpty || (_details.details?.commentsToken != null && !_loaded));
+
+  /// Permite una carga manual aunque aún falte el token de la primera página.
+  bool get canRequest => _videoId != null && !_disabled && !_loaded;
 
   /// Cuántos comentarios tiene: el número corto de la página del video («2,4 M») o, si falta, el total de YouTube.
   String? get countText => _details.details?.commentsCountText ?? _pageCount;
 
   void _onDetailsChanged() {
-    final details = _details.details;
-    if (identical(details, _source)) return;
-    _source = details;
-    final token = details?.commentsToken;
-    _generation++;
-    _comments = const [];
-    _nextToken = null;
-    _pageCount = null;
-    _error = null;
-    _loaded = false;
-    _isLoadingMore = false;
-    _isLoading = token != null;
-    _pendingToken = token;
+    final id = _details.videoId;
+    if (id != _videoId) {
+      _videoId = id;
+      final generation = ++_generation;
+      _firstPageRequest = null;
+      _manualRequest = false;
+      _comments = const [];
+      _nextToken = null;
+      _pageCount = null;
+      _error = null;
+      _loaded = false;
+      _isLoadingMore = false;
+      _readingCache = id == null ? null : _restoreCached(id, generation);
+    }
     notifyListeners();
     _onPlayerChanged();
   }
 
   void _onPlayerChanged() {
-    if (_pendingToken != null && _player.state.isPlaying) ensureLoaded();
+    if (_details.details?.commentsToken != null && _error == null && _player.state.isPlaying && !automaticRequestsPaused) {
+      _ensureFirst();
+    }
+  }
+
+  Future<void> _restoreCached(String videoId, int generation) async {
+    try {
+      final page = await _engine.cachedFirstPage(videoId);
+      if (generation != _generation || page == null || _loaded) return;
+      _applyFirstPage(page);
+      notifyListeners();
+    } catch (e, st) {
+      talker.warning('No se pudieron leer los comentarios guardados', e, st);
+    }
   }
 
   /// Pide la primera página si aún no se ha pedido (se llama al abrir la lista de comentarios).
-  Future<void> ensureLoaded() async {
-    final token = _pendingToken;
-    if (token == null) return;
-    _pendingToken = null;
-    await _loadFirst(token, _generation);
+  Future<void> ensureLoaded() {
+    if (!canRequest) return Future.value();
+    _manualRequest = true;
+    return _ensureFirst();
   }
 
-  Future<void> _loadFirst(String token, int generation) async {
-    try {
-      final page = await _engine.page(token);
+  Future<void> _ensureFirst() {
+    final id = _videoId;
+    if (id == null || !canRequest) return Future.value();
+    final pending = _firstPageRequest;
+    if (pending != null) return pending;
+    final generation = _generation;
+    _error = null;
+    final request = _loadFirst(id, generation).whenComplete(() {
       if (generation != _generation) return;
-      _comments = page.comments;
-      _nextToken = page.nextToken;
-      _pageCount = page.countText;
-      _loaded = true;
+      _firstPageRequest = null;
+      _manualRequest = false;
+      notifyListeners();
+    });
+    _firstPageRequest = request;
+    notifyListeners();
+    return request;
+  }
+
+  Future<void> _loadFirst(String videoId, int generation) async {
+    try {
+      await _readingCache;
+      if (generation != _generation || _loaded || (!_manualRequest && automaticRequestsPaused)) return;
+      var details = _details.details;
+      if (details == null && _manualRequest) details = await _details.loadDetails();
+      if (generation != _generation) return;
+      if (details == null) {
+        _error = 'No se pudieron cargar los comentarios.';
+        return;
+      }
+      final token = details.commentsToken;
+      if (token == null) return;
+      final page = await _engine.firstPage(videoId, token);
+      if (generation == _generation) _applyFirstPage(page);
     } catch (e, st) {
       if (generation != _generation) return;
       talker.error('No se pudieron cargar los comentarios', e, st);
       _error = 'No se pudieron cargar los comentarios: $e';
     }
-    _isLoading = false;
-    notifyListeners();
+  }
+
+  void _applyFirstPage(CommentsPage page) {
+    _comments = page.comments;
+    _nextToken = page.nextToken;
+    _pageCount = page.countText;
+    _loaded = true;
   }
 
   /// Vuelve a pedir la primera página después de un error.
-  Future<void> retry() async {
-    final token = _details.details?.commentsToken;
-    if (token == null || _isLoading || _loaded) return;
-    final generation = ++_generation;
-    _error = null;
-    _isLoading = true;
-    notifyListeners();
-    await _loadFirst(token, generation);
-  }
+  Future<void> retry() => ensureLoaded();
 
   Future<void> loadMore() async {
     final token = _nextToken;
-    if (token == null || _isLoading || _isLoadingMore) return;
+    if (token == null || isLoading || _isLoadingMore || automaticRequestsPaused) return;
     final generation = _generation;
     _isLoadingMore = true;
     _error = null;
@@ -137,6 +181,7 @@ class CommentsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
     _details.removeListener(_onDetailsChanged);
     _player.removeListener(_onPlayerChanged);
     super.dispose();

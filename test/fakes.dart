@@ -115,7 +115,14 @@ class FakeCommentsEngine implements ICommentsEngine {
   final requested = <String>[];
   final pages = <String, CommentsPage>{};
   final gates = <String, Completer<CommentsPage>>{};
+  final savedByVideo = <String, CommentsPage>{};
   Object? failure;
+
+  @override
+  Future<CommentsPage?> cachedFirstPage(String videoId) async => savedByVideo[videoId];
+
+  @override
+  Future<CommentsPage> firstPage(String videoId, String token) => page(token);
 
   @override
   Future<CommentsPage> page(String token) {

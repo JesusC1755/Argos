@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:argos/domain/models/channel_info.dart';
 import 'package:argos/domain/models/comment.dart';
+import 'package:argos/domain/models/media_info.dart';
 import 'package:argos/domain/models/player_state.dart';
 import 'package:argos/domain/models/video_details.dart';
+import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/presentation/controllers/comments_controller.dart';
 import 'package:argos/presentation/controllers/download_controller.dart';
 import 'package:argos/presentation/controllers/download_folders_controller.dart';
@@ -29,27 +31,69 @@ void main() {
   late NowPlayingController nowPlaying;
   late FakePlayerEngine playerEngine;
   late CommentsController comments;
+  late FakeMediaEngine mediaEngine;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     details = FakeVideoDetailsEngine();
     engine = FakeCommentsEngine();
     playerEngine = FakePlayerEngine();
+    mediaEngine = FakeMediaEngine();
     final player = PlayerController(engine: playerEngine);
     nowPlaying = NowPlayingController(
       player: player,
       downloads: DownloadController(
-          engine: FakeMediaEngine(), folders: DownloadFoldersController()),
+          engine: mediaEngine, folders: DownloadFoldersController()),
       history: WatchHistoryController(store: FakeWatchHistoryStore()),
     );
     comments = CommentsController(
       engine: engine,
       details: VideoDetailsController(engine: details, nowPlaying: nowPlaying),
       player: player,
+      automaticRequestsPaused: () => nowPlaying.verificationPending,
     );
   });
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
+
+  Future<void> openCachedDuringVerification() async {
+    final rejected = video('bbbbbbbbbbb');
+    mediaEngine.gates[rejected.url] = Completer<MediaInfo>();
+    final opening = nowPlaying.open(rejected);
+    mediaEngine.gates[rejected.url]!.completeError(const YouTubeVerificationRequired());
+    await opening;
+
+    final cached = video('aaaaaaaaaaa');
+    mediaEngine.gates[cached.url] = Completer<MediaInfo>()..complete(mediaInfo(cached.url, fromCache: true));
+    await nowPlaying.open(cached);
+    playerEngine.controller.add(const PlayerState(isPlaying: true));
+    await settle();
+  }
+
+  test('muestra comentarios guardados aunque falten los detalles y esté activa la verificación', () async {
+    engine.savedByVideo['aaaaaaaaaaa'] = CommentsPage(comments: [_c('guardado')]);
+    await openCachedDuringVerification();
+
+    expect(comments.isVisible, isTrue);
+    expect(comments.comments.single.id, 'guardado');
+    await comments.ensureLoaded();
+    expect(details.requested, isEmpty);
+    expect(engine.requested, isEmpty);
+  });
+
+  test('cargar comentarios manualmente obtiene el token cuando faltan los detalles', () async {
+    details.byId['aaaaaaaaaaa'] = _details(token: 'T1');
+    engine.pages['T1'] = CommentsPage(comments: [_c('manual')]);
+    await openCachedDuringVerification();
+    expect(comments.canRequest, isTrue);
+    expect(details.requested, isEmpty);
+    expect(engine.requested, isEmpty);
+
+    await Future.wait([comments.ensureLoaded(), comments.ensureLoaded()]);
+    expect(details.requested, ['aaaaaaaaaaa']);
+    expect(engine.requested, ['T1']);
+    expect(comments.comments.single.id, 'manual');
+  });
 
   /// Abre el video y, salvo que se diga lo contrario, lo deja sonando: los comentarios esperan a eso.
   Future<void> open(VideoDetails data,

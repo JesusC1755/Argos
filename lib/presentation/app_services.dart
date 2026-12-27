@@ -145,7 +145,12 @@ class AppServices {
         history: watchHistory,
         searches: searchHistory,
       ),
-      comments: CommentsController(engine: NativeCommentsEngine(), details: videoDetails, player: player),
+      comments: CommentsController(
+        engine: NativeCommentsEngine(videoPageCache),
+        details: videoDetails,
+        player: player,
+        automaticRequestsPaused: automaticRequestsPaused,
+      ),
       subtitles: SubtitlesController(engine: NativeSubtitlesEngine(), nowPlaying: nowPlaying, player: player),
       fullscreen: FullscreenController(screenMode: SystemScreenMode(), nowPlaying: nowPlaying),
       queue: PlaybackQueueController(nowPlaying: nowPlaying, videoDetails: videoDetails),

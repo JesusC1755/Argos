@@ -88,6 +88,7 @@ class _WatchPageState extends State<WatchPage> {
         final requested = nowPlaying.requestedVideo;
         final analysisError = downloads.error;
         final playerError = player.state.error;
+        final comments = services.comments;
         return CustomScrollView(
           controller: _scroll,
           slivers: [
@@ -110,7 +111,10 @@ class _WatchPageState extends State<WatchPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Text('Cargando ${requested.title}…', maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
-                  if (services.comments.isVisible) _comments(context),
+                  if (player.hasVideo && comments.canRequest && (!comments.isVisible || comments.automaticRequestsPaused))
+                    TextButton(onPressed: comments.isLoading ? null : () => _openComments(context), child: const Text('Cargar comentarios'))
+                  else if (comments.isVisible)
+                    _comments(context),
                 ],
               ),
             ),
@@ -128,11 +132,14 @@ class _WatchPageState extends State<WatchPage> {
     return CommentsCard(
       countText: comments.countText,
       first: comments.comments.firstOrNull,
-      onTap: () {
-        comments.ensureLoaded();
-        showCommentsSheet(context, comments);
-      },
+      onTap: () => _openComments(context),
     );
+  }
+
+  void _openComments(BuildContext context) {
+    final comments = services.comments;
+    comments.ensureLoaded();
+    showCommentsSheet(context, comments);
   }
 
   /// El canal sale de los datos del video; mientras llegan (o si fallan) se muestra el nombre que
