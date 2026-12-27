@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:argos/domain/ports/media_engine_port.dart';
 import 'package:argos/infrastructure/engine_channel.dart';
+import 'package:argos/infrastructure/native_media_engine.dart';
 import 'package:argos/infrastructure/storage/argos_database.dart';
 import 'package:argos/main.dart';
 import 'package:argos/presentation/app_services.dart';
@@ -15,6 +17,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  testWidgets('el canal nativo distingue la verificación de otros errores de análisis', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(engineChannel, (call) async {
+      throw PlatformException(code: 'YOUTUBE_VERIFICATION_REQUIRED');
+    });
+
+    await expectLater(
+      NativeMediaEngine().analyzeUrl('https://www.youtube.com/watch?v=abcdefghijk'),
+      throwsA(isA<YouTubeVerificationRequired>()),
+    );
+  });
+
   testWidgets('Inicio espera a estar visible y a que termine el análisis de un video', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final messenger = tester.binding.defaultBinaryMessenger;

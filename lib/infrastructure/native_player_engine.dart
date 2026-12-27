@@ -57,5 +57,6 @@ class NativePlayerEngine implements IPlayerEngine {
         videoWidth: (event['width'] as num?)?.toInt() ?? 0,
         videoHeight: (event['height'] as num?)?.toInt() ?? 0,
         error: event['error'] as String?,
+        verificationRequired: event['verificationRequired'] == true,
       );
 }

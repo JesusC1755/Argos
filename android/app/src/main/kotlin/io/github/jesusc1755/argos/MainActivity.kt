@@ -171,8 +171,12 @@ class MainActivity : FlutterActivity() {
                             Log.i(TAG, "Análisis: ${System.currentTimeMillis() - started} ms")
                             withContext(Dispatchers.Main) { result.success(json) }
                         } catch (e: Throwable) {
+                            val code = if (e is YouTubeExtractor.VerificationRequired) {
+                                Log.i(TAG, "Análisis: YouTube pidió verificar la reproducción")
+                                "YOUTUBE_VERIFICATION_REQUIRED"
+                            } else "ANALYZE_ERROR"
                             withContext(Dispatchers.Main) {
-                                result.error("ANALYZE_ERROR", DownloadEvents.cleanError(e.message), null)
+                                result.error(code, DownloadEvents.cleanError(e.message), null)
                             }
                         }
                     }
@@ -269,6 +273,7 @@ class MainActivity : FlutterActivity() {
                                     "width" to s.videoWidth,
                                     "height" to s.videoHeight,
                                     "error" to s.error,
+                                    "verificationRequired" to s.verificationRequired,
                                 )
                             )
                         }

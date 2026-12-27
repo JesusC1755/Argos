@@ -11,6 +11,7 @@ class PlayerState {
   final int videoWidth;
   final int videoHeight;
   final String? error;
+  final bool verificationRequired;
 
   const PlayerState({
     this.isPlaying = false,
@@ -22,6 +23,7 @@ class PlayerState {
     this.videoWidth = 0,
     this.videoHeight = 0,
     this.error,
+    this.verificationRequired = false,
   });
 
   /// Proporción del video; 16:9 mientras no se conoce.

@@ -3,6 +3,14 @@ import '../models/download_progress.dart';
 import '../models/media_info.dart';
 import '../models/stream_option.dart';
 
+/// YouTube pidió verificar el acceso al reproductor para esta consulta.
+class YouTubeVerificationRequired implements Exception {
+  const YouTubeVerificationRequired();
+
+  @override
+  String toString() => 'YouTube pidió verificar esta reproducción.';
+}
+
 abstract class IMediaEngine {
   /// Analiza el enlace de YouTube y devuelve las calidades disponibles, sin descargar.
   Future<MediaInfo> analyzeUrl(String url);

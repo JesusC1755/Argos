@@ -16,6 +16,8 @@ import java.io.IOException
  * Si YouTube rechaza la versión del cliente, actualizar `YouTubeClients.IosProducer` (ver ese archivo).
  */
 object YouTubeExtractor {
+    class VerificationRequired : IOException("YouTube pidió verificar esta reproducción.")
+
     private val client = YouTubeClients.IosProducer
 
     /** También lo usan el reproductor y la descarga al pedir los streams. */
@@ -39,7 +41,11 @@ object YouTubeExtractor {
         val playability = response.optJSONObject("playabilityStatus")
         val status = playability?.optString("status")
         if (status != "OK") {
-            throw IOException("YouTube respondió $status: ${playability?.optString("reason")}")
+            val reason = playability?.optString("reason")
+            if (status == "LOGIN_REQUIRED" && reason?.contains("not a bot", ignoreCase = true) == true) {
+                throw VerificationRequired()
+            }
+            throw IOException("YouTube respondió $status: $reason")
         }
         val details = response.optJSONObject("videoDetails")
             ?: throw IOException("Respuesta sin videoDetails")

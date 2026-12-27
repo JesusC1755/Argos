@@ -31,6 +31,9 @@ class NativeMediaEngine implements IMediaEngine {
       }
       return MediaInfoParser.parse(jsonDecode(json) as Map<String, dynamic>, url);
     } catch (e, st) {
+      if (e is PlatformException && e.code == 'YOUTUBE_VERIFICATION_REQUIRED') {
+        throw const YouTubeVerificationRequired();
+      }
       talker.error('Error al analizar el enlace', e, st);
       rethrow;
     }

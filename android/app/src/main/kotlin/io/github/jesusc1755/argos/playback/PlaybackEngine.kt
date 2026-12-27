@@ -56,6 +56,7 @@ class PlaybackEngine private constructor(context: Context) {
         val videoWidth: Int = 0,
         val videoHeight: Int = 0,
         val error: String? = null,
+        val verificationRequired: Boolean = false,
     )
 
     /** Lo que muestra la notificación de la sesión multimedia. */
@@ -107,6 +108,7 @@ class PlaybackEngine private constructor(context: Context) {
     /** Tras un error se reanaliza y se reintenta una vez (las URLs caducan a las ~6 h). */
     private var retried = false
     private var error: String? = null
+    private var verificationRequired = false
 
     init {
         player.addListener(object : Player.Listener {
@@ -175,6 +177,8 @@ class PlaybackEngine private constructor(context: Context) {
     fun stop() {
         loadJob?.cancel()
         request = null
+        error = null
+        verificationRequired = false
         player.stop()
         player.clearMediaItems()
         appContext.stopService(Intent(appContext, PlaybackService::class.java))
@@ -192,6 +196,7 @@ class PlaybackEngine private constructor(context: Context) {
     private fun start(next: Request, startMs: Long) {
         request = next
         error = null
+        verificationRequired = false
         loadJob?.cancel()
         loadJob = scope.launch {
             try {
@@ -207,6 +212,7 @@ class PlaybackEngine private constructor(context: Context) {
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo cargar el video", e)
                 error = DownloadEvents.cleanError(e.message)
+                verificationRequired = e is YouTubeExtractor.VerificationRequired
                 publish()
             }
         }
@@ -243,6 +249,7 @@ class PlaybackEngine private constructor(context: Context) {
             videoWidth = player.videoSize.width,
             videoHeight = player.videoSize.height,
             error = error,
+            verificationRequired = verificationRequired,
         )
     }
 
