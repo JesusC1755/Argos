@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/channel_info.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/video_summary.dart';
 import '../app_services.dart';
@@ -142,11 +143,15 @@ class _WatchPageState extends State<WatchPage> {
     showCommentsSheet(context, comments);
   }
 
-  /// El canal sale de los datos del video; mientras llegan (o si fallan) se muestra el nombre que
-  /// ya se conocía y el botón Suscribirse espera.
+  /// Permite suscribirse con el canal de la lista mientras llegan los demás datos del video.
   Widget _channel(BuildContext context, MediaInfo? info) {
-    final channel = services.videoDetails.details?.channel;
-    final channelId = channel?.id ?? video.channelId;
+    final detailsChannel = services.videoDetails.details?.channel;
+    final channelId = detailsChannel?.id ?? video.channelId;
+    final channel = detailsChannel ??
+        services.subscriptions.channels.where((saved) => saved.id == channelId).firstOrNull ??
+        (channelId != null && channelId.isNotEmpty && video.channel.trim().isNotEmpty
+            ? ChannelInfo(id: channelId, name: video.channel)
+            : null);
     final downloads = services.downloads;
     return ChannelRow(
       name: channel?.name ?? video.channel,
