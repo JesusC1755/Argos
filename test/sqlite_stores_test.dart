@@ -1,8 +1,11 @@
 import 'dart:io';
 
 import 'package:argos/domain/models/channel_info.dart';
+import 'package:argos/domain/models/video_summary.dart';
 import 'package:argos/domain/models/watch_entry.dart';
+import 'package:argos/domain/ports/home_feed_store_port.dart';
 import 'package:argos/infrastructure/storage/argos_database.dart';
+import 'package:argos/infrastructure/storage/sqlite_home_feed_store.dart';
 import 'package:argos/infrastructure/storage/sqlite_subscription_store.dart';
 import 'package:argos/infrastructure/storage/sqlite_watch_history_store.dart';
 import 'package:argos/infrastructure/storage/video_page_cache.dart';
@@ -82,6 +85,47 @@ void main() {
     expect(await restored.read('video-a', VideoPageSection.firstComments), isNull);
   });
 
+  test('Inicio conserva el orden, las tarjetas y la fecha al reabrir la base', () async {
+    final directory = await Directory.systemTemp.createTemp('argos-home-feed-');
+    addTearDown(() => directory.delete(recursive: true));
+    final path = '${directory.path}/argos.db';
+    final refreshedAt = DateTime(2026, 12, 26, 12);
+    const firstVideo = VideoSummary(
+      id: 'b',
+      title: 'Video B',
+      channel: 'Canal',
+      channelId: 'UC1',
+      duration: Duration(milliseconds: 8300),
+      viewsText: '1 mil vistas',
+      publishedText: 'hace 3 horas',
+      thumbnailUrl: 'https://example.com/b.jpg',
+    );
+    final first = await ArgosDatabase.open(path: path);
+    await SqliteHomeFeedStore(first).replace(HomeFeedSnapshot(refreshedAt: refreshedAt, items: [firstVideo, video('a')]));
+    await first.close();
+
+    final reopened = await ArgosDatabase.open(path: path);
+    addTearDown(reopened.close);
+    final store = SqliteHomeFeedStore(reopened);
+    final saved = (await store.read())!;
+    expect(saved.items.map((item) => item.id), ['b', 'a']);
+    expect(saved.refreshedAt, refreshedAt);
+    final restored = saved.items.first;
+    expect(restored.title, firstVideo.title);
+    expect(restored.channel, firstVideo.channel);
+    expect(restored.channelId, firstVideo.channelId);
+    expect(restored.duration, firstVideo.duration);
+    expect(restored.viewsText, firstVideo.viewsText);
+    expect(restored.publishedText, firstVideo.publishedText);
+    expect(restored.thumbnailUrl, firstVideo.thumbnailUrl);
+
+    final later = refreshedAt.add(const Duration(minutes: 30));
+    await store.replace(HomeFeedSnapshot(refreshedAt: later, items: [video('c')]));
+    final latest = (await store.read())!;
+    expect(latest.items.map((item) => item.id), ['c']);
+    expect(latest.refreshedAt, later);
+  });
+
   test('actualizar la base anterior permite guardar la caché y conserva suscripciones e historial', () async {
     final directory = await Directory.systemTemp.createTemp('argos-existing-db-');
     addTearDown(() => directory.delete(recursive: true));
@@ -98,6 +142,7 @@ void main() {
     addTearDown(upgraded.close);
     expect(await upgraded.query('subscriptions'), [{'channel_id': 'UC1', 'name': 'Canal'}]);
     expect(await upgraded.query('watch_history'), [{'video_id': 'video-a', 'position_s': 120}]);
+    expect(await SqliteHomeFeedStore(upgraded).read(), isNull);
     final cache = VideoPageCache(upgraded);
     await cache.write('video-a', VideoPageSection.details, {'channel': 'Canal'});
     expect(await cache.read('video-a', VideoPageSection.details), {'channel': 'Canal'});
