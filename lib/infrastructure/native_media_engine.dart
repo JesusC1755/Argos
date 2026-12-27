@@ -21,15 +21,13 @@ class NativeMediaEngine implements IMediaEngine {
   StreamSubscription? _activeSubscription;
   @override
   Future<MediaInfo> analyzeUrl(String url) async {
-    talker.info('Analizando $url');
     try {
-      final stopwatch = Stopwatch()..start();
-      final json = await engineChannel.invokeMethod<String>('analyzeUrl', {'url': url});
-      talker.info('Análisis: ${stopwatch.elapsedMilliseconds} ms');
+      final response = await engineChannel.invokeMapMethod<String, Object>('analyzeUrl', {'url': url});
+      final json = response?['json'] as String?;
       if (json == null || json.isEmpty) {
         throw Exception('No se obtuvieron metadatos del video.');
       }
-      return MediaInfoParser.parse(jsonDecode(json) as Map<String, dynamic>, url);
+      return MediaInfoParser.parse(jsonDecode(json) as Map<String, dynamic>, url, fromCache: response?['fromCache'] == true);
     } catch (e, st) {
       if (e is PlatformException && e.code == 'YOUTUBE_VERIFICATION_REQUIRED') {
         throw const YouTubeVerificationRequired();

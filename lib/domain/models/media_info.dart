@@ -6,6 +6,7 @@ class MediaInfo {
   final String? uploader;
   final String? thumbnailUrl;
   final int? durationSeconds;
+  final bool fromCache;
   final List<StreamOption> videoOptions;
   final List<StreamOption> audioOptions;
 
@@ -15,6 +16,7 @@ class MediaInfo {
     this.uploader,
     this.thumbnailUrl,
     this.durationSeconds,
+    this.fromCache = false,
     required this.videoOptions,
     required this.audioOptions,
   });

@@ -167,9 +167,12 @@ class MainActivity : FlutterActivity() {
                     engineScope.launch {
                         try {
                             val started = System.currentTimeMillis()
-                            val json = YouTubeAnalysis.cachedOrAnalyze(applicationContext, url)
-                            Log.i(TAG, "Análisis: ${System.currentTimeMillis() - started} ms")
-                            withContext(Dispatchers.Main) { result.success(json) }
+                            val analysis = YouTubeAnalysis.cachedOrAnalyze(applicationContext, url)
+                            val source = if (analysis.fromCache) "caché" else "YouTube"
+                            Log.i(TAG, "Análisis desde $source: ${System.currentTimeMillis() - started} ms")
+                            withContext(Dispatchers.Main) {
+                                result.success(mapOf("json" to analysis.json, "fromCache" to analysis.fromCache))
+                            }
                         } catch (e: Throwable) {
                             val code = if (e is YouTubeExtractor.VerificationRequired) {
                                 Log.i(TAG, "Análisis: YouTube pidió verificar la reproducción")

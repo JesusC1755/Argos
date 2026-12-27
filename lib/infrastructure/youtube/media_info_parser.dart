@@ -14,7 +14,7 @@ class MediaInfoParser {
   /// Por debajo de esta resolución YouTube a veces expone formatos residuales (72p) sin interés.
   static const int _minUsefulHeight = 144;
 
-  static MediaInfo parse(Map<String, dynamic> json, String url) {
+  static MediaInfo parse(Map<String, dynamic> json, String url, {bool fromCache = false}) {
     final title = sanitizeTitle(json['title']?.toString() ?? 'Sin título');
     final duration = (json['duration'] as num?)?.round();
     final formats = (json['formats'] as List? ?? const []).whereType<Map>().toList();
@@ -29,6 +29,7 @@ class MediaInfoParser {
       uploader: (json['uploader'] ?? json['channel'])?.toString(),
       thumbnailUrl: json['thumbnail']?.toString(),
       durationSeconds: duration,
+      fromCache: fromCache,
       videoOptions: videoOptions,
       audioOptions: _audioOptions(sizes),
     );

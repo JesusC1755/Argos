@@ -12,8 +12,10 @@ import kotlinx.coroutines.CompletableDeferred
  * Las URLs de los streams caducan a las ~6 h; 3 h deja margen.
  */
 object YouTubeAnalysis {
+    data class Analysis(val json: String, val fromCache: Boolean)
+
     private const val TTL_MS = 3L * 60 * 60 * 1000
-    private val pendingByVideo = ConcurrentHashMap<String, CompletableDeferred<String>>()
+    private val pendingByVideo = ConcurrentHashMap<String, CompletableDeferred<Analysis>>()
 
     private fun dir(context: Context) = File(context.cacheDir, "info")
 
@@ -25,17 +27,24 @@ object YouTubeAnalysis {
     }
 
     /** Reutiliza la caché; si falta, comparte una consulta por ID entre los consumidores. */
-    suspend fun cachedOrAnalyze(context: Context, url: String): String {
+    suspend fun cachedOrAnalyze(context: Context, url: String): Analysis {
         val videoId = YouTubeExtractor.videoIdOf(url) ?: throw IOException("El enlace no es de un video de YouTube")
         val canonicalUrl = canonicalUrl(videoId)
-        cached(context, url, canonicalUrl)?.let { return it }
+        cached(context, url, canonicalUrl)?.let { return Analysis(it, fromCache = true) }
 
-        val pending = CompletableDeferred<String>()
+        val pending = CompletableDeferred<Analysis>()
         pendingByVideo.putIfAbsent(videoId, pending)?.let { return it.await() }
 
         val result = runCatching {
             // Otro consumidor pudo escribir la caché antes de que se registrara esta consulta.
-            cached(context, url, canonicalUrl) ?: YouTubeExtractor.analyze(videoId).also { save(context, canonicalUrl, it) }
+            val cached = cached(context, url, canonicalUrl)
+            if (cached != null) {
+                Analysis(cached, fromCache = true)
+            } else {
+                val json = YouTubeExtractor.analyze(videoId)
+                save(context, canonicalUrl, json)
+                Analysis(json, fromCache = false)
+            }
         }
         pendingByVideo.remove(videoId, pending)
         result.fold(pending::complete, pending::completeExceptionally)

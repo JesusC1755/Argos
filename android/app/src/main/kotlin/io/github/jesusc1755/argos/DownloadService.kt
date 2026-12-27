@@ -192,7 +192,7 @@ class DownloadService : Service() {
      */
     private suspend fun downloadWithRetry(p: Params, workDir: File): File {
         val cached = YouTubeAnalysis.cached(applicationContext, p.url)
-        if (cached == null) return download(p, YouTubeAnalysis.cachedOrAnalyze(applicationContext, p.url), workDir)
+        if (cached == null) return download(p, YouTubeAnalysis.cachedOrAnalyze(applicationContext, p.url).json, workDir)
         try {
             return download(p, cached, workDir)
         } catch (e: DownloadCancelledException) {
@@ -203,7 +203,7 @@ class DownloadService : Service() {
             YouTubeAnalysis.discard(applicationContext, p.url)
             workDir.listFiles()?.forEach { it.deleteRecursively() }
             emit(p, mapOf("status" to "downloading", "progress" to 0.0, "step" to "Reintentando descarga…"))
-            return download(p, YouTubeAnalysis.cachedOrAnalyze(applicationContext, p.url), workDir)
+            return download(p, YouTubeAnalysis.cachedOrAnalyze(applicationContext, p.url).json, workDir)
         }
     }
 

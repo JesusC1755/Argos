@@ -35,7 +35,7 @@ void main() {
       messenger.setMockMethodCallHandler(MethodChannel('io.github.jesusc1755.argos/$name'), (_) async => null);
     }
     final searches = <String>[];
-    final analysisReply = Completer<String>();
+    final analysisReply = Completer<Map<String, Object>>();
     messenger.setMockMethodCallHandler(engineChannel, (call) async {
       if (call.method == 'analyzeUrl') return analysisReply.future;
       expect(call.method, 'search');
@@ -82,8 +82,9 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(searches, isEmpty);
 
-    analysisReply.complete('{}');
+    analysisReply.complete({'json': '{}', 'fromCache': true});
     await analysis;
+    expect(services.downloads.info?.fromCache, isTrue);
     expect(services.downloads.isAnalyzing, isFalse);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump();
