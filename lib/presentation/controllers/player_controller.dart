@@ -29,6 +29,7 @@ class PlayerController extends ChangeNotifier {
   StreamOption? get quality => _quality;
 
   bool get hasVideo => _info != null;
+  bool get canSeek => hasVideo && _state.duration > Duration.zero && _state.error == null;
 
   /// Reproduce [info] con la calidad [quality] (un video, no un audio). Si ya se está
   /// reproduciendo ese mismo video, solo cambia de calidad y sigue desde la posición actual; si no,
@@ -44,6 +45,13 @@ class PlayerController extends ChangeNotifier {
   Future<void> togglePlayPause() => _state.isPlaying ? _engine.pause() : _engine.play();
 
   Future<void> seekTo(Duration position) => _engine.seekTo(position);
+
+  /// Desplaza la reproducción sin salirse del intervalo del video.
+  Future<void> seekBy(Duration offset) {
+    if (!canSeek) return Future.value();
+    final position = (_state.position + offset).inMilliseconds.clamp(0, _state.duration.inMilliseconds);
+    return seekTo(Duration(milliseconds: position));
+  }
 
   /// Mantiene la pantalla encendida mientras el video se ve en grande.
   Future<void> setKeepScreenOn(bool keep) => _engine.setKeepScreenOn(keep);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
@@ -35,6 +36,7 @@ class PlayerPanel extends StatefulWidget {
   static const double _cardWidthFraction = 0.55;
   static const double _videoAspect = 16 / 9;
   static const Duration _settleDuration = Duration(milliseconds: 250);
+  static const Duration _seekStep = Duration(seconds: 10);
 
   final AppServices services;
   final AnimationController expansion;
@@ -73,6 +75,10 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// Verdadero mientras el dedo arrastra la tarjeta (y no el video grande).
   bool _movingCard = false;
 
+  bool _doubleTapForward = false;
+  ({String videoId, bool forward})? _seekFeedback;
+  Timer? _seekFeedbackTimer;
+
   late final PlayerControlsController _controls = PlayerControlsController(player: widget.services.player);
 
   AppServices get _services => widget.services;
@@ -87,6 +93,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   @override
   void dispose() {
     _expansion.removeStatusListener(_onExpansionStatus);
+    _seekFeedbackTimer?.cancel();
     _release.dispose();
     _controls.dispose();
     super.dispose();
@@ -159,6 +166,8 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     final width = fullWidth * scale;
     final height = fullHeight * scale;
     final travel = cardTop - fullTop;
+    final rect = Rect.fromLTWH(left, top, width, height);
+    final feedback = _seekFeedback;
 
     return Stack(
       children: [
@@ -183,12 +192,10 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
               ),
             ),
           ),
-        Positioned(
-          left: left,
-          top: top,
-          width: width,
-          height: height,
+        Positioned.fromRect(
+          rect: rect,
           child: _gestures(
+            videoId: video.id,
             e: e,
             fullscreen: fullscreen,
             travel: travel,
@@ -217,8 +224,10 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
             ),
           ),
         ),
-        if (e < 1) _cardControls(e, Rect.fromLTWH(left, top, width, height)),
-        if (e > 0) _fullControls(e, Rect.fromLTWH(left, top, width, height), fullscreen),
+        if (e < 1) _cardControls(e, rect),
+        if (e > 0) _fullControls(e, rect, fullscreen),
+        if (e == 1 && feedback != null && feedback.videoId == video.id)
+          Positioned.fromRect(rect: rect, child: _seekIndicator(feedback.forward)),
       ],
     );
   }
@@ -226,6 +235,7 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
   /// Con el video en grande, arrastrarlo hacia abajo lo recoge siguiendo el dedo. Con la tarjeta,
   /// arrastrarla la mueve libremente y al soltar va a la esquina más cercana; tocarla amplía el video.
   Widget _gestures({
+    required String videoId,
     required double e,
     required bool fullscreen,
     required double travel,
@@ -234,10 +244,16 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
     required Widget child,
   }) {
     final onTap = e < 0.5 ? () => _settle(true) : _controls.toggle;
-    // En pantalla completa solo se toca: no hay nada que arrastrar.
-    if (fullscreen) return GestureDetector(onTap: onTap, child: child);
-    return GestureDetector(
+    final canDoubleTap = e == 1 && _services.player.canSeek;
+    final surface = GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: onTap,
+      onDoubleTapDown: canDoubleTap ? (details) => _doubleTapForward = details.localPosition.dx >= size.width / 2 : null,
+      onDoubleTap: canDoubleTap ? () => _seekFromDoubleTap(videoId) : null,
+      child: child,
+    );
+    if (fullscreen) return surface;
+    return GestureDetector(
       onPanStart: (_) {
         _movingCard = _expansion.value == 0;
         if (_movingCard) {
@@ -262,7 +278,40 @@ class _PlayerPanelState extends State<PlayerPanel> with SingleTickerProviderStat
           _settle(settlesExpanded(expansion: _expansion.value, velocity: details.velocity.pixelsPerSecond.dy));
         }
       },
-      child: child,
+      child: surface,
+    );
+  }
+
+  void _seekFromDoubleTap(String videoId) {
+    final player = _services.player;
+    if (_services.nowPlaying.video?.id != videoId || !player.canSeek) return;
+
+    final forward = _doubleTapForward;
+    player.seekBy(forward ? PlayerPanel._seekStep : -PlayerPanel._seekStep);
+    _seekFeedbackTimer?.cancel();
+    setState(() => _seekFeedback = (videoId: videoId, forward: forward));
+    _seekFeedbackTimer = Timer(const Duration(milliseconds: 650), () {
+      setState(() => _seekFeedback = null);
+    });
+  }
+
+  Widget _seekIndicator(bool forward) {
+    final seconds = PlayerPanel._seekStep.inSeconds;
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment(forward ? 0.7 : -0.7, 0),
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(24)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              '${forward ? '+' : '−'}$seconds s',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+              semanticsLabel: '${forward ? 'Avance' : 'Retroceso'} de $seconds segundos',
+            ),
+          ),
+        ),
+      ),
     );
   }
 
