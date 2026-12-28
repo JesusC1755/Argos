@@ -19,6 +19,7 @@ import io.github.jesusc1755.argos.playback.PlaybackEngine
 import io.github.jesusc1755.argos.playback.PlayerViewFactory
 import io.github.jesusc1755.argos.update.GitHubReleases
 import io.github.jesusc1755.argos.update.UpdateInstaller
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -409,19 +410,24 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "installedVersion" -> result.success(updater.installedVersion())
-                "latestRelease" -> runOnEngine(result, "UPDATE_ERROR") { GitHubReleases.latest() }
-                "fetchText" -> runOnEngine(result, "UPDATE_ERROR") { GitHubReleases.fetchText(call.argument<String>("url").orEmpty()) }
-                "download" -> {
-                    val url = call.argument<String>("url").orEmpty()
-                    val sha256 = call.argument<String>("sha256")
-                    runOnEngine(result, "UPDATE_ERROR") {
-                        updater.download(url, sha256) { percent -> mainScope.launch { updateProgress?.success(percent) } }
-                        null
-                    }
+                "supportedAbis" -> result.success(Build.SUPPORTED_ABIS.toList())
+                "releasePage" -> runOnEngine(result, "UPDATE_ERROR") {
+                    GitHubReleases.page(call.argument<Int>("page") ?: 1, call.argument<Int>("size") ?: 100)
                 }
-                "install" -> {
+                "fetchChecksums" -> runOnEngine(result, "UPDATE_ERROR") {
+                    GitHubReleases.checksums(call.argument<String>("tag").orEmpty())
+                }
+                "installUpdate" -> mainScope.launch {
                     try {
-                        result.success(updater.install())
+                        val status = updater.install(
+                            call.argument<String>("tag").orEmpty(),
+                            call.argument<String>("version").orEmpty(),
+                            call.argument<String>("apkName").orEmpty(),
+                            call.argument<String>("sha256").orEmpty(),
+                        ) { percent -> updateProgress?.success(percent) }
+                        result.success(status)
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         result.error("UPDATE_ERROR", DownloadEvents.cleanError(e.message), null)
                     }

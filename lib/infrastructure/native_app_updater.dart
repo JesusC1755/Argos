@@ -12,49 +12,58 @@ import 'github/release_parser.dart';
 class NativeAppUpdater implements IAppUpdater {
   static const MethodChannel _channel = MethodChannel('io.github.jesusc1755.argos/updater');
   static const EventChannel _progressChannel = EventChannel('io.github.jesusc1755.argos/update_progress');
-
-  ReleaseInfo? _prepared;
+  static const _pageSize = 100;
 
   @override
   Future<String> installedVersion() async => await _invoke<String>('installedVersion') ?? '';
 
   @override
   Future<ReleaseInfo?> latestRelease() async {
-    final json = await _invoke<String>('latestRelease');
-    return ReleaseParser.parse(jsonDecode(json ?? '{}') as Map<String, dynamic>);
-  }
-
-  Future<void> _download(ReleaseInfo release, void Function(double) onProgress) async {
-    final sha256 = await _sha256Of(release);
-    final subscription = _progressChannel.receiveBroadcastStream().listen((percent) => onProgress((percent as num) / 100));
-    try {
-      await _invoke<void>('download', {'url': release.apkUrl, 'sha256': sha256});
-    } finally {
-      await subscription.cancel();
+    final abis = (await _invoke<List<Object?>>('supportedAbis') ?? []).whereType<String>().toList();
+    ReleaseInfo? latest;
+    for (var page = 1;; page++) {
+      final json = await _invoke<String>('releasePage', {'page': page, 'size': _pageSize});
+      final releases = jsonDecode(json ?? '[]') as List<dynamic>;
+      for (final release in releases.whereType<Map<String, dynamic>>()) {
+        final candidate = ReleaseParser.parse(release, abis);
+        if (candidate != null && (latest == null || candidate.version > latest.version)) latest = candidate;
+      }
+      if (releases.length < _pageSize) return latest;
     }
   }
 
   @override
   Future<InstallResult> install(ReleaseInfo release, {required void Function(double progress) onProgress}) async {
+    final apk = release.apk;
+    if (apk == null) throw const UpdateException('Esta versión no tiene un APK compatible.');
+
+    final hash = apk.sha256 ?? await _publishedChecksum(release.tag, apk);
+    if (hash == null) throw const UpdateException('La versión publicada no incluye una suma SHA-256 para este APK.');
+
+    final subscription = _progressChannel.receiveBroadcastStream().listen((percent) {
+      if (percent is num) onProgress((percent / 100).clamp(0.0, 1.0));
+    });
     try {
-      if (!identical(_prepared, release)) {
-        _prepared = null;
-        await _download(release, onProgress);
-      }
-      final result = await _invoke<String>('install');
-      _prepared = release;
-      return result == 'needsPermission' ? InstallResult.needsPermission : InstallResult.started;
-    } catch (_) {
-      _prepared = null;
-      rethrow;
+      final result = await _invoke<String>('installUpdate', {
+        'tag': release.tag,
+        'version': release.version.toString(),
+        'apkName': apk.name,
+        'sha256': hash,
+      });
+      return switch (result) {
+        'needsPermission' => InstallResult.needsPermission,
+        'started' => InstallResult.started,
+        _ => throw const UpdateException('Android no pudo abrir el instalador.'),
+      };
+    } finally {
+      await subscription.cancel();
     }
   }
 
-  Future<String?> _sha256Of(ReleaseInfo release) async {
-    final url = release.sumsUrl;
-    if (url == null) return null;
-    final sums = await _invoke<String>('fetchText', {'url': url});
-    return ReleaseParser.sha256For(sums ?? '', release.apkName);
+  Future<String?> _publishedChecksum(String tag, ReleaseApk apk) async {
+    if (!apk.hasChecksums) return null;
+    final sums = await _invoke<String>('fetchChecksums', {'tag': tag});
+    return ReleaseParser.sha256For(sums ?? '', apk.name);
   }
 
   /// Llama al lado nativo y convierte sus errores en [UpdateException] con el mensaje limpio.

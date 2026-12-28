@@ -348,12 +348,11 @@ class FakePictureInPicture implements IPictureInPicture {
   }
 }
 
-ReleaseInfo release(String version) => ReleaseInfo(
+ReleaseInfo release(String version, {bool compatible = true}) => ReleaseInfo(
       version: AppVersion.parse(version)!,
-      name: 'Argos $version',
+      tag: 'v$version',
       notes: 'Notas',
-      apkName: 'Argos-$version-Android-arm64.apk',
-      apkUrl: 'https://github.com/x/Argos-$version-Android-arm64.apk',
+      apk: compatible ? ReleaseApk(name: 'Argos-$version-Android-arm64.apk') : null,
     );
 
 class FakeAppUpdater implements IAppUpdater {
