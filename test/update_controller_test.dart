@@ -72,11 +72,17 @@ void main() {
     expect(updater.checks, 2);
   });
 
-  test('mientras haya una versión nueva sin instalar consulta en cada apertura', () async {
+  test('consulta la actualización pendiente al reabrir aunque se descartara el aviso anterior', () async {
+    SharedPreferences.setMockInitialValues({'update_dismissed': '0.1.1'});
     updater.latest = release('0.1.1');
     await updates.checkOnStartup();
-    await UpdateController(updater: updater, now: () => clock).checkOnStartup();
+    expect(updates.release?.version.toString(), '0.1.1');
+    expect(updates.hasUpdate, isTrue);
+
+    final reopened = UpdateController(updater: updater, now: () => clock);
+    await reopened.checkOnStartup();
     expect(updater.checks, 2);
+    expect(reopened.hasUpdate, isTrue);
   });
 
   test('al abrir, un fallo de red no muestra error; a mano sí', () async {
@@ -89,14 +95,6 @@ void main() {
     expect(updates.status, UpdateStatus.error);
     expect(updates.error, contains('sin red'));
     expect(updates.hasUpdate, isFalse);
-  });
-
-  test('una actualización que se había descartado en la barra está disponible en Ajustes', () async {
-    SharedPreferences.setMockInitialValues({'update_dismissed': '0.1.1'});
-    updater.latest = release('0.1.1');
-    await updates.checkOnStartup();
-    expect(updates.release?.version.toString(), '0.1.1');
-    expect(updates.hasUpdate, isTrue);
   });
 
   test('actualizar descarga con progreso y abre el instalador', () async {

@@ -21,19 +21,13 @@ void main() {
     return tapped;
   }
 
-  testWidgets('muestra un chip por opción con su texto', (tester) async {
-    await pump(tester);
-    expect(find.text('Opción a'), findsOneWidget);
-    expect(find.text('Opción b'), findsOneWidget);
-    expect(find.text('Opción c'), findsOneWidget);
-  });
-
-  testWidgets('marca la elegida y avisa al tocar otra', (tester) async {
+  testWidgets('muestra las opciones, marca la elegida y avisa al tocar otra', (tester) async {
     final tapped = await pump(tester, selected: 'b');
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
     expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Opción b')).selected, isTrue);
     expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Opción a')).selected, isFalse);
 
-    await tester.tap(find.text('Opción c'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Opción c'));
     expect(tapped, ['c']);
   });
 
