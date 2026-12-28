@@ -106,8 +106,8 @@ Las versiones de los clientes están en un solo archivo, `YouTubeClients.kt`. Si
 
 ## Pruebas
 
-```bash
-flutter test
-```
+CI ejecuta la suite completa con `flutter test`.
+
+Para probar solo un archivo mientras trabajas, usa `flutter test test/filter_chip_bar_test.dart`. Para ejecutar la suite completa en un equipo con cuatro núcleos, usa `flutter test --concurrency=4`.
 
 Cubren los parsers (búsqueda, canales, descripción, comentarios, subtítulos, el CSV de Takeout y releases) con JSON real de YouTube en `test/fixtures/`, los controladores con motores falsos, varios widgets y los almacenes SQLite. La reproducción, las descargas, la ventana flotante y la instalación de actualizaciones se prueban a mano en el teléfono.
