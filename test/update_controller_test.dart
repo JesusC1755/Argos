@@ -17,22 +17,22 @@ void main() {
     updates = UpdateController(updater: updater, now: () => clock);
   });
 
-  test('con la última versión instalada queda al día y no muestra la barra', () async {
+  test('con la última versión instalada quedan disponibles sus notas', () async {
     updater.latest = release('0.1.0');
     await updates.check();
     expect(updates.status, UpdateStatus.upToDate);
     expect(updates.release, isNull);
     expect(updates.latestRelease?.notes, 'Notas');
-    expect(updates.showBanner, isFalse);
+    expect(updates.hasUpdate, isFalse);
     expect(updates.installedVersion, '0.1.0');
   });
 
-  test('una versión más nueva queda disponible y muestra la barra', () async {
+  test('una versión más nueva con APK compatible queda disponible', () async {
     updater.latest = release('0.1.1');
     await updates.check();
     expect(updates.status, UpdateStatus.available);
     expect(updates.release?.version.toString(), '0.1.1');
-    expect(updates.showBanner, isTrue);
+    expect(updates.hasUpdate, isTrue);
   });
 
   test('una versión más vieja que la instalada no se ofrece', () async {
@@ -54,7 +54,6 @@ void main() {
     expect(updates.status, UpdateStatus.incompatible);
     expect(updates.latestRelease?.version.toString(), '0.2.0');
     expect(updates.hasUpdate, isFalse);
-    expect(updates.showBanner, isFalse);
     await updates.update();
     expect(updater.installs, isEmpty);
   });
@@ -89,23 +88,15 @@ void main() {
     await updates.check();
     expect(updates.status, UpdateStatus.error);
     expect(updates.error, contains('sin red'));
-    expect(updates.showBanner, isFalse);
+    expect(updates.hasUpdate, isFalse);
   });
 
-  test('"Después" oculta la barra de esa versión, también al reabrir, pero no de una más nueva', () async {
+  test('una actualización que se había descartado en la barra está disponible en Ajustes', () async {
+    SharedPreferences.setMockInitialValues({'update_dismissed': '0.1.1'});
     updater.latest = release('0.1.1');
-    await updates.check();
-    await updates.dismiss();
-    expect(updates.showBanner, isFalse);
-
-    final reopened = UpdateController(updater: updater, now: () => clock);
-    await reopened.checkOnStartup();
-    expect(reopened.release?.version.toString(), '0.1.1');
-    expect(reopened.showBanner, isFalse);
-
-    updater.latest = release('0.1.2');
-    await reopened.check();
-    expect(reopened.showBanner, isTrue);
+    await updates.checkOnStartup();
+    expect(updates.release?.version.toString(), '0.1.1');
+    expect(updates.hasUpdate, isTrue);
   });
 
   test('actualizar descarga con progreso y abre el instalador', () async {
@@ -127,7 +118,7 @@ void main() {
     await updates.update();
     expect(updates.status, UpdateStatus.needsPermission);
     expect(updates.canReopenInstaller, isTrue);
-    expect(updates.showBanner, isTrue);
+    expect(updates.hasUpdate, isTrue);
 
     updater.installResult = InstallResult.started;
     await updates.update();
@@ -142,7 +133,7 @@ void main() {
     await updates.update();
     expect(updates.status, UpdateStatus.error);
     expect(updates.error, contains('firmada con otra clave'));
-    expect(updates.showBanner, isTrue);
+    expect(updates.hasUpdate, isTrue);
 
     updater.installFailure = null;
     await updates.update();

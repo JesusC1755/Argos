@@ -11,7 +11,6 @@ enum UpdateStatus { idle, checking, upToDate, available, incompatible, downloadi
 /// Busca versiones nuevas de Argos en GitHub, las descarga y abre el instalador.
 class UpdateController extends ChangeNotifier {
   static const String _lastCheckKey = 'update_last_check';
-  static const String _dismissedKey = 'update_dismissed';
   static const Duration checkInterval = Duration(hours: 24);
 
   final IAppUpdater _updater;
@@ -25,7 +24,6 @@ class UpdateController extends ChangeNotifier {
   String? _installedVersion;
   ReleaseInfo? _latestRelease;
   ReleaseInfo? _release;
-  String? _dismissedVersion;
   double? _progress;
   String? _error;
 
@@ -50,23 +48,10 @@ class UpdateController extends ChangeNotifier {
 
   bool get isBusy => _status == UpdateStatus.checking || _status == UpdateStatus.downloading;
 
-  /// La barra de aviso se muestra con una versión nueva que el usuario no ha descartado.
-  bool get showBanner =>
-      hasUpdate &&
-      _dismissedVersion != _release!.version.toString() &&
-      const {
-        UpdateStatus.available,
-        UpdateStatus.downloading,
-        UpdateStatus.needsPermission,
-        UpdateStatus.installing,
-        UpdateStatus.error,
-      }.contains(_status);
-
   /// Al abrir la app: consulta en silencio, como mucho una vez cada 24 h si ya se estaba al día.
   /// Mientras haya una versión nueva sin instalar vuelve a consultar en cada apertura.
   Future<void> checkOnStartup() async {
     final prefs = await SharedPreferences.getInstance();
-    _dismissedVersion = prefs.getString(_dismissedKey);
     final last = prefs.getInt(_lastCheckKey);
     if (last != null && _now().difference(DateTime.fromMillisecondsSinceEpoch(last)) < checkInterval) {
       try {
@@ -136,14 +121,5 @@ class UpdateController extends ChangeNotifier {
       _error = e is UpdateException ? e.message : 'No se pudo preparar el APK. Vuelve a intentarlo.';
     }
     notifyListeners();
-  }
-
-  /// Oculta la barra para la versión actual; reaparece con una versión más nueva.
-  Future<void> dismiss() async {
-    final release = _release;
-    if (release == null) return;
-    _dismissedVersion = release.version.toString();
-    notifyListeners();
-    await (await SharedPreferences.getInstance()).setString(_dismissedKey, _dismissedVersion!);
   }
 }

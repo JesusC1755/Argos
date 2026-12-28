@@ -14,7 +14,6 @@ import '../widgets/compact_nav_bar.dart';
 import '../widgets/hide_on_scroll.dart';
 import '../widgets/player_panel.dart';
 import '../widgets/shrink_vertically.dart';
-import '../widgets/update_banner.dart';
 
 /// Estructura principal: barra inferior con Inicio, Suscripciones, Historial y Ajustes. Cada
 /// pestaña lleva su propia pila de pantallas (búsqueda, resultados, canal), así que la barra y la
@@ -185,7 +184,6 @@ class _ArgosShellState extends State<ArgosShell> with SingleTickerProviderStateM
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    UpdateBanner(updates: services.updates),
                     HidingBar(
                       visible: _barVisible,
                       child: CompactNavBar(

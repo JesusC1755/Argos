@@ -7,6 +7,7 @@ import 'update_notes_dialog.dart';
 class UpdatesSection extends StatelessWidget {
   static const _notesAccent = Color(0xFFFFCB6B);
   static const _searchAccent = Color(0xFFDAB5FF);
+  static const _actionPadding = EdgeInsets.symmetric(horizontal: 10);
 
   final UpdateController updates;
 
@@ -84,23 +85,38 @@ class UpdatesSection extends StatelessWidget {
                 const SizedBox(height: 12),
                 LinearProgressIndicator(value: progress),
               ] else
-                Wrap(
-                  spacing: 8,
+                Row(
                   children: [
-                    TextButton(
-                      onPressed: updates.check,
-                      style: TextButton.styleFrom(
-                        foregroundColor: _searchAccent,
-                        backgroundColor: _searchAccent.withValues(alpha: 0.10),
-                        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                    Flexible(
+                      flex: 7,
+                      child: TextButton(
+                        onPressed: updates.check,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _searchAccent,
+                          backgroundColor: _searchAccent.withValues(alpha: 0.10),
+                          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                          padding: _actionPadding,
+                        ),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Buscar actualizaciones', maxLines: 1),
+                        ),
                       ),
-                      child: const Text('Buscar actualizaciones'),
                     ),
-                    if (updates.hasUpdate)
-                      FilledButton(
-                        onPressed: updates.update,
-                        child: Text(updates.canReopenInstaller ? 'Instalar' : 'Actualizar a $latest'),
+                    if (updates.hasUpdate) ...[
+                      const SizedBox(width: 6),
+                      Flexible(
+                        flex: 4,
+                        child: FilledButton(
+                          onPressed: updates.update,
+                          style: FilledButton.styleFrom(padding: _actionPadding),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(updates.canReopenInstaller ? 'Instalar' : 'Actualizar', maxLines: 1),
+                          ),
+                        ),
                       ),
+                    ],
                   ],
                 ),
             ],

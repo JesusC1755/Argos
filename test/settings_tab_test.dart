@@ -123,8 +123,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Versión instalada 0.3.0'), findsOneWidget);
     expect(find.text('Versión 0.4.0 disponible.'), findsOneWidget);
-    expect(find.text('Buscar actualizaciones'), findsOneWidget);
-    expect(find.text('Actualizar a 0.4.0'), findsOneWidget);
+    await tester.binding.setSurfaceSize(const Size(288, 720));
+    await tester.pumpAndSettle();
+    final check = find.widgetWithText(TextButton, 'Buscar actualizaciones');
+    final install = find.widgetWithText(FilledButton, 'Actualizar');
+    expect(check, findsOneWidget);
+    expect(install, findsOneWidget);
+    expect(tester.getCenter(check).dy, tester.getCenter(install).dy);
+    expect(tester.getRect(check).right, lessThan(tester.getRect(install).left));
 
     await tester.ensureVisible(find.byTooltip('Ver novedades'));
     await tester.pumpAndSettle();
