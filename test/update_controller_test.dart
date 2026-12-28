@@ -48,6 +48,17 @@ void main() {
     expect(updates.status, UpdateStatus.upToDate);
   });
 
+  test('un release posterior sin APK compatible ofrece sus notas sin permitir la instalación', () async {
+    updater.latest = release('0.2.0', compatible: false);
+    await updates.check();
+    expect(updates.status, UpdateStatus.incompatible);
+    expect(updates.latestRelease?.version.toString(), '0.2.0');
+    expect(updates.hasUpdate, isFalse);
+    expect(updates.showBanner, isFalse);
+    await updates.update();
+    expect(updater.installs, isEmpty);
+  });
+
   test('al abrir no vuelve a consultar si hace menos de 24 h que estaba al día', () async {
     updater.latest = release('0.1.0');
     await updates.checkOnStartup();

@@ -1,67 +1,112 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/update_controller.dart';
+import 'update_notes_dialog.dart';
 
-/// Versión instalada y búsqueda manual de actualizaciones (sección de Ajustes).
+/// Versión instalada, novedades y búsqueda manual de actualizaciones.
 class UpdatesSection extends StatelessWidget {
+  static const _notesAccent = Color(0xFFFFCB6B);
+  static const _searchAccent = Color(0xFFDAB5FF);
+
   final UpdateController updates;
 
   const UpdatesSection({super.key, required this.updates});
 
+  void _openNotes(BuildContext context) {
+    if (updates.latestRelease == null && (updates.status == UpdateStatus.idle || updates.status == UpdateStatus.error)) {
+      updates.check();
+    }
+    showDialog<void>(context: context, builder: (_) => UpdateNotesDialog(updates: updates));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final release = updates.release;
-    final statusText = _statusText();
-    final checking = updates.status == UpdateStatus.checking;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ListTile(
-          leading: const Icon(Icons.system_update_alt_rounded),
-          title: Text('Argos ${updates.installedVersion ?? ''}'.trim()),
-          subtitle: statusText == null ? null : Text(statusText),
-          trailing: checking
-              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : null,
-        ),
-        if (updates.status == UpdateStatus.downloading)
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: LinearProgressIndicator(value: updates.progress)),
-        if (release != null && release.notes.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-            child: Text(release.notes, style: Theme.of(context).textTheme.bodySmall),
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final installed = updates.installedVersion;
+        final latest = updates.release?.version;
+        final progress = updates.progress;
+        final message = switch (updates.status) {
+          UpdateStatus.idle => 'Consulta las versiones publicadas en GitHub.',
+          UpdateStatus.checking => 'Buscando actualizaciones…',
+          UpdateStatus.upToDate => 'Ya tienes la última versión disponible.',
+          UpdateStatus.available => 'Versión $latest disponible.',
+          UpdateStatus.incompatible => 'La versión $latest no incluye un APK compatible con este teléfono.',
+          UpdateStatus.downloading => switch (progress) {
+              null => 'Preparando la actualización…',
+              < 1 => 'Descargando $latest (${(progress * 100).round()} %)…',
+              _ => 'Verificando el APK…',
+            },
+          UpdateStatus.needsPermission => 'Permite instalar apps desde Argos y vuelve a tocar Instalar.',
+          UpdateStatus.installing => 'APK listo para instalar.',
+          UpdateStatus.error => updates.error ?? 'No se pudo completar la actualización.',
+        };
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (installed != null) ...[
+                          Text(
+                            'Versión instalada $installed',
+                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                        Text(message, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    tooltip: 'Ver novedades',
+                    iconSize: 18,
+                    icon: const Icon(Icons.priority_high_rounded),
+                    style: IconButton.styleFrom(
+                      foregroundColor: _notesAccent,
+                      backgroundColor: _notesAccent.withValues(alpha: 0.15),
+                      side: BorderSide(color: _notesAccent.withValues(alpha: 0.55)),
+                    ),
+                    onPressed: () => _openNotes(context),
+                  ),
+                ],
+              ),
+              if (updates.isBusy) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(value: progress),
+              ] else
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: updates.check,
+                      style: TextButton.styleFrom(
+                        foregroundColor: _searchAccent,
+                        backgroundColor: _searchAccent.withValues(alpha: 0.10),
+                        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      child: const Text('Buscar actualizaciones'),
+                    ),
+                    if (updates.hasUpdate)
+                      FilledButton(
+                        onPressed: updates.update,
+                        child: Text(updates.canReopenInstaller ? 'Instalar' : 'Actualizar a $latest'),
+                      ),
+                  ],
+                ),
+            ],
           ),
-        if (!checking)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-            child: Align(alignment: AlignmentDirectional.centerEnd, child: _action()),
-          ),
-      ],
+        );
+      },
     );
-  }
-
-  String? _statusText() {
-    final release = updates.release;
-    return switch (updates.status) {
-      UpdateStatus.checking => 'Buscando actualizaciones…',
-      UpdateStatus.upToDate => 'Tienes la última versión',
-      UpdateStatus.available => 'Hay una versión nueva: ${release?.version}',
-      UpdateStatus.downloading => 'Descargando ${release?.version}…',
-      UpdateStatus.needsPermission => 'Permite a Argos instalar apps y vuelve a pulsar Actualizar',
-      UpdateStatus.installing => 'Esperando a que el sistema instale ${release?.version}',
-      UpdateStatus.error => updates.error ?? 'Error desconocido',
-      UpdateStatus.idle => null,
-    };
-  }
-
-  Widget _action() {
-    final release = updates.release;
-    if (release != null) {
-      return FilledButton(
-        onPressed: updates.status == UpdateStatus.downloading ? null : updates.update,
-        child: Text('Actualizar a ${release.version}'),
-      );
-    }
-    return TextButton(onPressed: updates.check, child: const Text('Buscar actualizaciones'));
   }
 }

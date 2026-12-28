@@ -53,24 +53,20 @@ void main() {
     messenger.setMockMethodCallHandler(const MethodChannel('io.github.jesusc1755.argos/updater'), (call) async {
       if (call.method == 'installedVersion') return '0.3.0';
       if (call.method == 'supportedAbis') return ['arm64-v8a'];
-      final release = {
-        'tag_name': 'v0.4.0',
-        'draft': false,
-        'prerelease': false,
-        'body': 'Mejoras en la pantalla de ajustes.',
-        'assets': [
-          {
-            'name': 'Argos-0.4.0-Android-arm64.apk',
-            'state': 'uploaded',
-            'browser_download_url': 'https://example.com/argos.apk',
-          },
-        ],
-      };
-      return switch (call.method) {
-        'latestRelease' => jsonEncode(release),
-        'releasePage' => jsonEncode([release]),
-        _ => throw StateError('Llamada inesperada: ${call.method}'),
-      };
+      expect(call.method, 'releasePage');
+      return jsonEncode([
+        {
+          'tag_name': 'v0.4.0',
+          'draft': false,
+          'prerelease': false,
+          'body': '## Cambios\n\nMejoras en la **pantalla de ajustes**.\n\n'
+              '### Instalación\n\nDescarga el APK.\n\n'
+              '## Correcciones\n\nEl reproductor responde al doble toque.',
+          'assets': [
+            {'name': 'Argos-0.4.0-Android-arm64.apk', 'state': 'uploaded'},
+          ],
+        },
+      ]);
     });
 
     final services = (await tester.runAsync(() async {
@@ -125,8 +121,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Buscar actualizaciones'));
     await tester.pumpAndSettle();
-    expect(find.text('Hay una versión nueva: 0.4.0'), findsOneWidget);
+    expect(find.text('Versión instalada 0.3.0'), findsOneWidget);
+    expect(find.text('Versión 0.4.0 disponible.'), findsOneWidget);
+    expect(find.text('Buscar actualizaciones'), findsOneWidget);
     expect(find.text('Actualizar a 0.4.0'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Ver novedades'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ver novedades'));
+    await tester.pumpAndSettle();
+    expect(find.text('Novedades'), findsOneWidget);
+    expect(find.text('Mejoras en la pantalla de ajustes.', findRichText: true), findsOneWidget);
+    expect(find.text('El reproductor responde al doble toque.', findRichText: true), findsOneWidget);
+    expect(find.text('Descarga el APK.', findRichText: true), findsNothing);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

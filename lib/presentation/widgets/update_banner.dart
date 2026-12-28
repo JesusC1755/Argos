@@ -29,12 +29,15 @@ class UpdateBanner extends StatelessWidget {
                   children: [
                     Expanded(child: Text('Hay una versión nueva (${release.version})', style: Theme.of(context).textTheme.titleSmall)),
                     if (!downloading) TextButton(onPressed: updates.dismiss, child: const Text('Después')),
-                    FilledButton(onPressed: downloading ? null : updates.update, child: Text(downloading ? 'Descargando…' : 'Actualizar')),
+                    FilledButton(
+                      onPressed: downloading ? null : updates.update,
+                      child: Text(downloading ? 'Preparando…' : (updates.canReopenInstaller ? 'Instalar' : 'Actualizar')),
+                    ),
                   ],
                 ),
                 if (downloading) Padding(padding: const EdgeInsets.only(right: 8), child: LinearProgressIndicator(value: updates.progress)),
                 if (updates.status == UpdateStatus.needsPermission)
-                  const Text('Permite a Argos instalar apps y vuelve a pulsar Actualizar.'),
+                  const Text('Permite a Argos instalar apps y vuelve a pulsar Instalar.'),
                 if (updates.status == UpdateStatus.error && updates.error != null)
                   Text(updates.error!, style: TextStyle(color: scheme.error)),
               ],

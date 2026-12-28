@@ -122,7 +122,6 @@ class _SettingsTabState extends State<SettingsTab> with WidgetsBindingObserver {
           _services.watchHistory,
           _services.pip,
           _services.queue,
-          _services.updates,
           _services.subscriptionsImport,
         ]),
         builder: (context, _) => ListView(

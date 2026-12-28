@@ -6,7 +6,7 @@ import '../../core/utils/app_version.dart';
 import '../../domain/models/release_info.dart';
 import '../../domain/ports/app_updater_port.dart';
 
-enum UpdateStatus { idle, checking, upToDate, available, downloading, needsPermission, installing, error }
+enum UpdateStatus { idle, checking, upToDate, available, incompatible, downloading, needsPermission, installing, error }
 
 /// Busca versiones nuevas de Argos en GitHub, las descarga y abre el instalador.
 class UpdateController extends ChangeNotifier {
@@ -98,8 +98,12 @@ class UpdateController extends ChangeNotifier {
       }
       final latest = await _updater.latestRelease();
       _latestRelease = latest;
-      _release = latest != null && latest.version > current && latest.apk != null ? latest : null;
-      _status = _release == null ? UpdateStatus.upToDate : UpdateStatus.available;
+      _release = latest != null && latest.version > current ? latest : null;
+      _status = switch (_release) {
+        null => UpdateStatus.upToDate,
+        ReleaseInfo(apk: null) => UpdateStatus.incompatible,
+        _ => UpdateStatus.available,
+      };
       if (_release == null) {
         await (await SharedPreferences.getInstance()).setInt(_lastCheckKey, _now().millisecondsSinceEpoch);
       }
