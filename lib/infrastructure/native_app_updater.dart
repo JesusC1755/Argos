@@ -13,6 +13,8 @@ class NativeAppUpdater implements IAppUpdater {
   static const MethodChannel _channel = MethodChannel('io.github.jesusc1755.argos/updater');
   static const EventChannel _progressChannel = EventChannel('io.github.jesusc1755.argos/update_progress');
 
+  ReleaseInfo? _prepared;
+
   @override
   Future<String> installedVersion() async => await _invoke<String>('installedVersion') ?? '';
 
@@ -22,10 +24,9 @@ class NativeAppUpdater implements IAppUpdater {
     return ReleaseParser.parse(jsonDecode(json ?? '{}') as Map<String, dynamic>);
   }
 
-  @override
-  Future<void> download(ReleaseInfo release, {void Function(double progress)? onProgress}) async {
+  Future<void> _download(ReleaseInfo release, void Function(double) onProgress) async {
     final sha256 = await _sha256Of(release);
-    final subscription = _progressChannel.receiveBroadcastStream().listen((percent) => onProgress?.call((percent as num) / 100));
+    final subscription = _progressChannel.receiveBroadcastStream().listen((percent) => onProgress((percent as num) / 100));
     try {
       await _invoke<void>('download', {'url': release.apkUrl, 'sha256': sha256});
     } finally {
@@ -34,9 +35,19 @@ class NativeAppUpdater implements IAppUpdater {
   }
 
   @override
-  Future<InstallResult> install() async {
-    final result = await _invoke<String>('install');
-    return result == 'needsPermission' ? InstallResult.needsPermission : InstallResult.started;
+  Future<InstallResult> install(ReleaseInfo release, {required void Function(double progress) onProgress}) async {
+    try {
+      if (!identical(_prepared, release)) {
+        _prepared = null;
+        await _download(release, onProgress);
+      }
+      final result = await _invoke<String>('install');
+      _prepared = release;
+      return result == 'needsPermission' ? InstallResult.needsPermission : InstallResult.started;
+    } catch (_) {
+      _prepared = null;
+      rethrow;
+    }
   }
 
   Future<String?> _sha256Of(ReleaseInfo release) async {

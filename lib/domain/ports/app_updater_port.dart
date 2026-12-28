@@ -23,12 +23,9 @@ abstract class IAppUpdater {
   /// Versión de la app instalada, p. ej. `0.1.0`.
   Future<String> installedVersion();
 
-  /// Último release publicado; null si no trae un APK compatible.
+  /// Último release estable, incluidas las notas aunque no tenga un APK compatible.
   Future<ReleaseInfo?> latestRelease();
 
-  /// Descarga el APK de [release] y comprueba su suma. [onProgress] recibe de 0 a 1.
-  Future<void> download(ReleaseInfo release, {void Function(double progress)? onProgress});
-
-  /// Abre el instalador del sistema con el APK ya descargado.
-  Future<InstallResult> install();
+  /// Prepara un APK verificado y abre el instalador. [onProgress] recibe de 0 a 1.
+  Future<InstallResult> install(ReleaseInfo release, {required void Function(double progress) onProgress});
 }

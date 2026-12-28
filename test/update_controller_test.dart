@@ -22,6 +22,7 @@ void main() {
     await updates.check();
     expect(updates.status, UpdateStatus.upToDate);
     expect(updates.release, isNull);
+    expect(updates.latestRelease?.notes, 'Notas');
     expect(updates.showBanner, isFalse);
     expect(updates.installedVersion, '0.1.0');
   });
@@ -41,7 +42,7 @@ void main() {
     expect(updates.status, UpdateStatus.upToDate);
   });
 
-  test('un release sin APK compatible cuenta como al día', () async {
+  test('sin releases queda al día', () async {
     updater.latest = null;
     await updates.check();
     expect(updates.status, UpdateStatus.upToDate);
@@ -99,32 +100,31 @@ void main() {
   test('actualizar descarga con progreso y abre el instalador', () async {
     updater.latest = release('0.1.1');
     await updates.check();
-    final progress = <double>[];
+    final progress = <double?>[];
     updates.addListener(() => progress.add(updates.progress));
 
     await updates.update();
-    expect(updater.downloads, 1);
-    expect(updater.installs, 1);
+    expect(updater.installs, [updater.latest]);
     expect(updates.status, UpdateStatus.installing);
-    expect(progress, containsAll([0.5, 1.0]));
+    expect(progress, containsAllInOrder([null, 0.5, 1.0]));
   });
 
-  test('si falta el permiso se queda esperando y al reintentar no vuelve a descargar', () async {
+  test('si falta el permiso se puede reintentar con el mismo release', () async {
     updater.latest = release('0.1.1');
     updater.installResult = InstallResult.needsPermission;
     await updates.check();
     await updates.update();
     expect(updates.status, UpdateStatus.needsPermission);
+    expect(updates.canReopenInstaller, isTrue);
     expect(updates.showBanner, isTrue);
 
     updater.installResult = InstallResult.started;
     await updates.update();
-    expect(updater.downloads, 1);
-    expect(updater.installs, 2);
+    expect(updater.installs, [updater.latest, updater.latest]);
     expect(updates.status, UpdateStatus.installing);
   });
 
-  test('un fallo al instalar se muestra y se puede reintentar descargando de nuevo', () async {
+  test('un fallo al instalar se muestra y se puede reintentar', () async {
     updater.latest = release('0.1.1');
     updater.installFailure = const UpdateException('firmada con otra clave');
     await updates.check();
@@ -135,7 +135,7 @@ void main() {
 
     updater.installFailure = null;
     await updates.update();
-    expect(updater.downloads, 2);
+    expect(updater.installs, hasLength(2));
     expect(updates.status, UpdateStatus.installing);
   });
 }

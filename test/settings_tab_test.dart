@@ -52,17 +52,25 @@ void main() {
     });
     messenger.setMockMethodCallHandler(const MethodChannel('io.github.jesusc1755.argos/updater'), (call) async {
       if (call.method == 'installedVersion') return '0.3.0';
-      expect(call.method, 'latestRelease');
-      return jsonEncode({
+      if (call.method == 'supportedAbis') return ['arm64-v8a'];
+      final release = {
         'tag_name': 'v0.4.0',
+        'draft': false,
+        'prerelease': false,
         'body': 'Mejoras en la pantalla de ajustes.',
         'assets': [
           {
             'name': 'Argos-0.4.0-Android-arm64.apk',
+            'state': 'uploaded',
             'browser_download_url': 'https://example.com/argos.apk',
           },
         ],
-      });
+      };
+      return switch (call.method) {
+        'latestRelease' => jsonEncode(release),
+        'releasePage' => jsonEncode([release]),
+        _ => throw StateError('Llamada inesperada: ${call.method}'),
+      };
     });
 
     final services = (await tester.runAsync(() async {

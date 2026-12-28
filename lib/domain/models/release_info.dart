@@ -9,6 +9,8 @@ class ReleaseInfo {
   final String notes;
   final String apkName;
   final String apkUrl;
+
+  ReleaseApk? get apk => ReleaseApk(name: apkName);
   final int? apkSize;
 
   /// Archivo `SHA256SUMS.txt` del release, si lo trae.
@@ -23,4 +25,10 @@ class ReleaseInfo {
     this.apkSize,
     this.sumsUrl,
   });
+}
+
+class ReleaseApk {
+  final String name;
+
+  const ReleaseApk({required this.name});
 }

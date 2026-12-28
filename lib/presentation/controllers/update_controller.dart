@@ -23,9 +23,10 @@ class UpdateController extends ChangeNotifier {
 
   UpdateStatus _status = UpdateStatus.idle;
   String? _installedVersion;
+  ReleaseInfo? _latestRelease;
   ReleaseInfo? _release;
   String? _dismissedVersion;
-  double _progress = 0;
+  double? _progress;
   String? _error;
 
   UpdateStatus get status => _status;
@@ -33,11 +34,16 @@ class UpdateController extends ChangeNotifier {
   /// Versión instalada, p. ej. `0.1.0`; null hasta que se lee.
   String? get installedVersion => _installedVersion;
 
-  /// La versión nueva disponible; null si no hay o ya se tiene la última.
-  ReleaseInfo? get release => _release;
+  /// Última publicación de GitHub, aunque la app instalada ya esté al día.
+  ReleaseInfo? get latestRelease => _latestRelease;
 
-  /// Avance de la descarga, de 0 a 1.
-  double get progress => _progress;
+  /// Versión posterior a la instalada, incluso si todavía no trae un APK compatible.
+  ReleaseInfo? get release => _release;
+  bool get hasUpdate => _release?.apk != null;
+  bool get canReopenInstaller => _status == UpdateStatus.needsPermission || _status == UpdateStatus.installing;
+
+  /// Avance de la descarga, de 0 a 1. Null mientras se prepara.
+  double? get progress => _progress;
 
   /// Último error en texto para mostrar.
   String? get error => _error;
@@ -46,7 +52,7 @@ class UpdateController extends ChangeNotifier {
 
   /// La barra de aviso se muestra con una versión nueva que el usuario no ha descartado.
   bool get showBanner =>
-      _release != null &&
+      hasUpdate &&
       _dismissedVersion != _release!.version.toString() &&
       const {
         UpdateStatus.available,
@@ -61,11 +67,16 @@ class UpdateController extends ChangeNotifier {
   Future<void> checkOnStartup() async {
     final prefs = await SharedPreferences.getInstance();
     _dismissedVersion = prefs.getString(_dismissedKey);
-    _installedVersion ??= await _updater.installedVersion();
-    notifyListeners();
-
     final last = prefs.getInt(_lastCheckKey);
-    if (last != null && _now().difference(DateTime.fromMillisecondsSinceEpoch(last)) < checkInterval) return;
+    if (last != null && _now().difference(DateTime.fromMillisecondsSinceEpoch(last)) < checkInterval) {
+      try {
+        _installedVersion ??= await _updater.installedVersion();
+        notifyListeners();
+        return;
+      } catch (e, st) {
+        talker.warning('No se pudo leer la versión instalada', e, st);
+      }
+    }
     await check(silent: true);
   }
 
@@ -73,51 +84,52 @@ class UpdateController extends ChangeNotifier {
   Future<void> check({bool silent = false}) async {
     if (isBusy) return;
     _status = UpdateStatus.checking;
+    _release = null;
+    _progress = null;
     _error = null;
     notifyListeners();
 
     try {
       _installedVersion ??= await _updater.installedVersion();
-      final latest = await _updater.latestRelease();
       final current = AppVersion.parse(_installedVersion);
-      final isNewer = latest != null && current != null && latest.version > current;
-      _release = isNewer ? latest : null;
-      _status = isNewer ? UpdateStatus.available : UpdateStatus.upToDate;
-      if (!isNewer) {
+      if (current == null) {
+        _installedVersion = null;
+        throw const UpdateException('No se pudo leer la versión instalada.');
+      }
+      final latest = await _updater.latestRelease();
+      _latestRelease = latest;
+      _release = latest != null && latest.version > current && latest.apk != null ? latest : null;
+      _status = _release == null ? UpdateStatus.upToDate : UpdateStatus.available;
+      if (_release == null) {
         await (await SharedPreferences.getInstance()).setInt(_lastCheckKey, _now().millisecondsSinceEpoch);
       }
     } catch (e, st) {
       talker.error('No se pudo buscar actualizaciones', e, st);
       _status = silent ? UpdateStatus.idle : UpdateStatus.error;
-      _error = silent ? null : 'No se pudo buscar actualizaciones: $e';
+      _error = silent ? null : e is UpdateException ? e.message : 'No se pudo consultar GitHub. Vuelve a intentarlo.';
     }
     notifyListeners();
   }
 
-  /// Descarga la versión nueva y abre el instalador. Si ya se descargó (faltaba el permiso o se
-  /// canceló la instalación) solo vuelve a abrir el instalador.
+  /// Prepara el APK y abre el instalador. El actualizador valida el archivo guardado al reintentar.
   Future<void> update() async {
     final release = _release;
-    if (release == null || isBusy) return;
-    final alreadyDownloaded = _status == UpdateStatus.needsPermission || _status == UpdateStatus.installing;
+    if (release == null || release.apk == null || isBusy) return;
     _error = null;
+    _progress = null;
+    _status = UpdateStatus.downloading;
+    notifyListeners();
 
     try {
-      if (!alreadyDownloaded) {
-        _status = UpdateStatus.downloading;
-        _progress = 0;
+      final result = await _updater.install(release, onProgress: (value) {
+        _progress = value;
         notifyListeners();
-        await _updater.download(release, onProgress: (value) {
-          _progress = value;
-          notifyListeners();
-        });
-      }
-      final result = await _updater.install();
+      });
       _status = result == InstallResult.needsPermission ? UpdateStatus.needsPermission : UpdateStatus.installing;
     } catch (e, st) {
       talker.error('No se pudo actualizar', e, st);
       _status = UpdateStatus.error;
-      _error = 'No se pudo actualizar: $e';
+      _error = e is UpdateException ? e.message : 'No se pudo preparar el APK. Vuelve a intentarlo.';
     }
     notifyListeners();
   }

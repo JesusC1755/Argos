@@ -359,14 +359,13 @@ ReleaseInfo release(String version) => ReleaseInfo(
 class FakeAppUpdater implements IAppUpdater {
   String installed = '0.1.0';
 
-  /// Lo que devuelve la consulta; null = el release no trae APK compatible.
+  /// Lo que devuelve la consulta; null si todavía no se ha publicado una versión.
   ReleaseInfo? latest;
   Object? checkFailure;
   Object? installFailure;
   InstallResult installResult = InstallResult.started;
   int checks = 0;
-  int downloads = 0;
-  int installs = 0;
+  final installs = <ReleaseInfo>[];
 
   @override
   Future<String> installedVersion() async => installed;
@@ -379,15 +378,10 @@ class FakeAppUpdater implements IAppUpdater {
   }
 
   @override
-  Future<void> download(ReleaseInfo release, {void Function(double progress)? onProgress}) async {
-    downloads++;
-    onProgress?.call(0.5);
-    onProgress?.call(1);
-  }
-
-  @override
-  Future<InstallResult> install() async {
-    installs++;
+  Future<InstallResult> install(ReleaseInfo release, {required void Function(double progress) onProgress}) async {
+    installs.add(release);
+    onProgress(0.5);
+    onProgress(1);
     if (installFailure != null) throw installFailure!;
     return installResult;
   }
